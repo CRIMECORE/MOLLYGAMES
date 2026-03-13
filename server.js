@@ -1,10 +1,13 @@
 const express = require('express');
+const https = require('https');
 const { Telegraf, Markup } = require('telegraf');
 
 const PORT = Number(process.env.PORT) || 3000;
 const BOT_TOKEN = process.env.BOT_TOKEN;
 const RENDER_EXTERNAL_URL = process.env.RENDER_EXTERNAL_URL;
 const WEBHOOK_PATH = '/telegram/webhook';
+
+const ADMIN_USERNAMES = ['username1', 'username2'];
 
 if (!BOT_TOKEN) {
   throw new Error('BOT_TOKEN is required');
@@ -14,6 +17,7 @@ const app = express();
 const bot = new Telegraf(BOT_TOKEN);
 
 const cardsStateByUser = {};
+const userAccess = {};
 
 const LEVEL_WIN_TEXTS = {
   1: 'Congratulations, you removed Molly’s Shoes👟! Choose the next card.',
@@ -83,6 +87,13 @@ function getWeightedWheelPrize() {
 function generateCardsLayout(level) {
   const positions = [1, 2, 3];
 
+  if (level === 6) {
+    return {
+      correctCards: [],
+      bombCards: positions
+    };
+  }
+
   if (level >= 1 && level <= 3) {
     const bombCard = pickRandom(positions);
     return {
@@ -111,6 +122,123 @@ function ensureCardsState(userId) {
   return state;
 }
 
+function normalizeUsername(username) {
+  return String(username || '').replace(/^@/, '').toLowerCase();
+}
+
+function isAdminUsername(username) {
+  const normalized = normalizeUsername(username);
+  return ADMIN_USERNAMES.map(normalizeUsername).includes(normalized);
+}
+
+function ensureAccessUser(username) {
+  const normalized = normalizeUsername(username);
+  if (!normalized) {
+    return null;
+  }
+
+  if (!userAccess[normalized]) {
+    userAccess[normalized] = { wheel: 0, cards: 0 };
+  }
+
+  return userAccess[normalized];
+}
+
+function consumeGameAccess(username, game) {
+  const access = ensureAccessUser(username);
+  if (!access || !Number.isInteger(access[game]) || access[game] <= 0) {
+    return false;
+  }
+
+  access[game] -= 1;
+  return true;
+}
+
+async function sendAdminLog(message) {
+  const admins = [...new Set(ADMIN_USERNAMES.map(normalizeUsername).filter(Boolean))];
+
+  for (const admin of admins) {
+    try {
+      await bot.telegram.sendMessage(`@${admin}`, message);
+    } catch (err) {
+      console.error('Admin log delivery failed:', {
+        admin,
+        message: err?.message || err
+      });
+    }
+  }
+}
+
+function startRenderSelfPing() {
+  if (!RENDER_EXTERNAL_URL) {
+    return;
+  }
+
+  const normalizedBase = String(RENDER_EXTERNAL_URL).replace(/^https?:\/\//, '').replace(/\/+$/, '');
+  const url = `https://${normalizedBase}/health`;
+
+  setInterval(() => {
+    https
+      .get(url, (res) => {
+        res.resume();
+      })
+      .on('error', (err) => {
+        console.error('Self ping failed:', err?.message || err);
+      });
+  }, 5 * 60 * 1000);
+}
+
+bot.command(['grant', 'revoke', 'check'], async (ctx) => {
+  const fromUsername = ctx.from?.username;
+  if (!isAdminUsername(fromUsername)) {
+    return;
+  }
+
+  const text = ctx.message?.text || '';
+  const [command, targetRaw, gameRaw, amountRaw] = text.trim().split(/\s+/);
+
+  if (!targetRaw || !targetRaw.startsWith('@')) {
+    return;
+  }
+
+  const targetUsername = normalizeUsername(targetRaw);
+  if (!targetUsername) {
+    return;
+  }
+
+  if (command === '/grant') {
+    if (!['wheel', 'cards'].includes(gameRaw)) {
+      return;
+    }
+
+    const amount = Number(amountRaw);
+    if (!Number.isInteger(amount) || amount < 0) {
+      return;
+    }
+
+    const access = ensureAccessUser(targetUsername);
+    access[gameRaw] = amount;
+    await ctx.reply(`Granted ${gameRaw} ${amount} to @${targetUsername}`);
+    return;
+  }
+
+  if (command === '/revoke') {
+    if (!['wheel', 'cards'].includes(gameRaw)) {
+      return;
+    }
+
+    const access = ensureAccessUser(targetUsername);
+    access[gameRaw] = 0;
+    await ctx.reply(`Revoked ${gameRaw} for @${targetUsername}`);
+    return;
+  }
+
+  if (command === '/check') {
+    const access = ensureAccessUser(targetUsername);
+    await ctx.reply(`@${targetUsername}\nwheel: ${access.wheel}\ncards: ${access.cards}`);
+  }
+});
+
 bot.start(async (ctx) => {
   console.log('Received /start', {
     chatId: ctx.chat?.id,
@@ -127,6 +255,12 @@ bot.start(async (ctx) => {
 
 bot.action('wheel', async (ctx) => {
   await ctx.answerCbQuery();
+
+  if (!consumeGameAccess(ctx.from?.username, 'wheel')) {
+    await ctx.reply('You need to pay first to play.');
+    return;
+  }
+
   await ctx.reply('Press Play and spin the Wheel of Fortune to win photos of Molly!', getWheelMenuKeyboard());
 });
 
@@ -141,11 +275,20 @@ bot.action('wheel_prizes', async (ctx) => {
 bot.action('wheel_play', async (ctx) => {
   await ctx.answerCbQuery();
   const prize = getWeightedWheelPrize();
+  const username = ctx.from?.username ? `@${ctx.from.username}` : 'unknown';
+
   await ctx.reply(`Congratulations! You won ${prize}! I will send it in ur Dm!`, getBackKeyboard());
+  await sendAdminLog(`🎰 Wheel win\n\nUser: ${username}\nPrize: ${prize}`);
 });
 
 bot.action('cards', async (ctx) => {
   await ctx.answerCbQuery();
+
+  if (!consumeGameAccess(ctx.from?.username, 'cards')) {
+    await ctx.reply('You need to pay first to play.');
+    return;
+  }
+
   await ctx.reply(
     'You need to undress Molly. Choose one of the cards, but be aware that one of them hides a bomb that resets your progress. With each correct card, you receive a reward in direct messages (a photo of Molly without a piece of clothing; the higher the level you reach, the less clothing she has on)',
     getCardsMenuKeyboard()
@@ -185,13 +328,16 @@ bot.action(['card_1', 'card_2', 'card_3'], async (ctx) => {
   }
 
   const selectedCard = Number(ctx.callbackQuery?.data?.split('_')[1]);
+  const username = ctx.from?.username ? `@${ctx.from.username}` : 'unknown';
 
   if (state.bombCards.includes(selectedCard)) {
+    const lostLevel = state.level;
     resetCardsState(userId);
     await ctx.reply(
       'Booom💥It looks like you chose the wrong card and lost. All the photos you win will be sent to you in direct messages!',
       getBackKeyboard()
     );
+    await sendAdminLog(`💣 Cards bomb loss\n\nUser: ${username}\nLevel: ${lostLevel}\nCard: ${selectedCard}`);
     return;
   }
 
@@ -210,6 +356,7 @@ bot.action(['card_1', 'card_2', 'card_3'], async (ctx) => {
   };
 
   await ctx.reply(LEVEL_WIN_TEXTS[currentLevel]);
+  await sendAdminLog(`🃏 Card level win\n\nUser: ${username}\nLevel: ${currentLevel}`);
   await ctx.reply('Choose one of the cards', getCardPickKeyboard());
 });
 
@@ -290,6 +437,8 @@ async function startServer() {
     server.close(() => process.exit(1));
     return;
   }
+
+  startRenderSelfPing();
 
   const gracefulShutdown = async (signal) => {
     console.log(`Received ${signal}, shutting down...`);
