@@ -19,10 +19,21 @@ const gameKeyboard = Markup.inlineKeyboard([
 ]);
 
 bot.start(async (ctx) => {
+  console.log('Received /start', {
+    chatId: ctx.chat?.id,
+    fromId: ctx.from?.id
+  });
+
   await ctx.reply('Выбери игру', gameKeyboard);
 });
 
 bot.action(['wheel', 'cards'], async (ctx) => {
+  console.log('Received callback button click', {
+    chatId: ctx.chat?.id,
+    fromId: ctx.from?.id,
+    data: ctx.callbackQuery?.data
+  });
+
   await ctx.answerCbQuery();
 });
 
@@ -40,8 +51,30 @@ app.get('/health', (_req, res) => {
   res.status(200).send('ok');
 });
 
+// Allow only POST requests for Telegram webhook updates.
+app.use((req, res, next) => {
+  if (req.path === WEBHOOK_PATH && req.method !== 'POST') {
+    return res.status(405).send('method_not_allowed');
+  }
+
+  return next();
+});
+
+// Diagnostic log for incoming webhook updates.
+app.use((req, _res, next) => {
+  if (req.path === WEBHOOK_PATH && req.method === 'POST') {
+    console.log('Webhook update received', {
+      updateId: req.body?.update_id,
+      hasMessage: Boolean(req.body?.message),
+      hasCallbackQuery: Boolean(req.body?.callback_query)
+    });
+  }
+
+  return next();
+});
+
 // Telegram webhook endpoint.
-app.use(WEBHOOK_PATH, bot.webhookCallback(WEBHOOK_PATH));
+app.use(bot.webhookCallback(WEBHOOK_PATH));
 
 app.use((err, _req, res, _next) => {
   console.error('HTTP error:', err?.message || err);
@@ -59,7 +92,7 @@ async function startServer() {
       const webhookUrl = `${baseUrl}${WEBHOOK_PATH}`;
 
       await bot.telegram.setWebhook(webhookUrl);
-      console.log(`Webhook mode enabled: ${webhookUrl}`);
+      console.log(`Webhook mode enabled at startup: ${webhookUrl}`);
     } else {
       await bot.telegram.deleteWebhook({ drop_pending_updates: false });
       await bot.launch();
