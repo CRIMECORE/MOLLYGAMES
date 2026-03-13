@@ -42,10 +42,16 @@ async function initDb() {
       id SERIAL PRIMARY KEY,
       telegram_id BIGINT UNIQUE NOT NULL,
       level INTEGER NOT NULL,
+      is_forced_loss BOOLEAN NOT NULL DEFAULT FALSE,
       correct_cards TEXT NOT NULL,
       bomb_cards TEXT NOT NULL,
       updated_at TIMESTAMP DEFAULT NOW()
     )
+  `);
+
+  await query(`
+    ALTER TABLE cards_state
+    ADD COLUMN IF NOT EXISTS is_forced_loss BOOLEAN NOT NULL DEFAULT FALSE
   `);
 
   await query(`

@@ -84,13 +84,6 @@ function getWeightedWheelPrize() {
 function generateCardsLayout(level) {
   const positions = [1, 2, 3];
 
-  if (level >= 6) {
-    return {
-      correctCards: [],
-      bombCards: positions
-    };
-  }
-
   if (level >= 1 && level <= 3) {
     const bombCard = pickRandom(positions);
     return {
@@ -168,36 +161,67 @@ async function consumeGameAccess(telegramId, game) {
   const result = await query(
     `
       UPDATE user_access
-      SET tries_left = tries_left - 1, updated_at = NOW()
+      SET tries_left = GREATEST(tries_left - 1, 0), updated_at = NOW()
       WHERE telegram_id = $1 AND game = $2 AND tries_left > 0
       RETURNING tries_left
     `,
     [telegramId, game]
   );
 
-  return result.rowCount > 0;
+  return result.rowCount === 1;
 }
 
-async function saveCardsState(telegramId, level, correctCards, bombCards) {
+async function restoreGameAccess(telegramId, game) {
   await query(
     `
-      INSERT INTO cards_state (telegram_id, level, correct_cards, bomb_cards, updated_at)
-      VALUES ($1, $2, $3, $4, NOW())
-      ON CONFLICT (telegram_id)
-      DO UPDATE SET level = EXCLUDED.level, correct_cards = EXCLUDED.correct_cards, bomb_cards = EXCLUDED.bomb_cards, updated_at = NOW()
+      UPDATE user_access
+      SET tries_left = tries_left + 1, updated_at = NOW()
+      WHERE telegram_id = $1 AND game = $2
     `,
-    [telegramId, level, JSON.stringify(correctCards), JSON.stringify(bombCards)]
+    [telegramId, game]
+  );
+}
+
+async function createCardsState(telegramId, level, correctCards, bombCards, isForcedLoss = false) {
+  const result = await query(
+    `
+      INSERT INTO cards_state (telegram_id, level, is_forced_loss, correct_cards, bomb_cards, updated_at)
+      VALUES ($1, $2, $3, $4, $5, NOW())
+      ON CONFLICT (telegram_id) DO NOTHING
+      RETURNING telegram_id
+    `,
+    [telegramId, level, isForcedLoss, JSON.stringify(correctCards), JSON.stringify(bombCards)]
+  );
+
+  return result.rowCount === 1;
+}
+
+async function saveCardsState(telegramId, level, correctCards, bombCards, isForcedLoss = false) {
+  await query(
+    `
+      INSERT INTO cards_state (telegram_id, level, is_forced_loss, correct_cards, bomb_cards, updated_at)
+      VALUES ($1, $2, $3, $4, $5, NOW())
+      ON CONFLICT (telegram_id)
+      DO UPDATE SET
+        level = EXCLUDED.level,
+        is_forced_loss = EXCLUDED.is_forced_loss,
+        correct_cards = EXCLUDED.correct_cards,
+        bomb_cards = EXCLUDED.bomb_cards,
+        updated_at = NOW()
+    `,
+    [telegramId, level, isForcedLoss, JSON.stringify(correctCards), JSON.stringify(bombCards)]
   );
 }
 
 async function getCardsState(telegramId) {
-  const result = await query('SELECT level, correct_cards, bomb_cards FROM cards_state WHERE telegram_id = $1', [telegramId]);
+  const result = await query('SELECT level, is_forced_loss, correct_cards, bomb_cards FROM cards_state WHERE telegram_id = $1', [telegramId]);
   if (!result.rows[0]) {
     return null;
   }
 
   return {
     level: Number(result.rows[0].level),
+    isForcedLoss: Boolean(result.rows[0].is_forced_loss),
     correctCards: JSON.parse(result.rows[0].correct_cards),
     bombCards: JSON.parse(result.rows[0].bomb_cards)
   };
@@ -256,11 +280,14 @@ async function sendAdminLog(message) {
   }
 }
 
+let selfPingStarted = false;
+
 function startRenderSelfPing() {
-  if (!RENDER_EXTERNAL_URL) {
+  if (!RENDER_EXTERNAL_URL || selfPingStarted) {
     return;
   }
 
+  selfPingStarted = true;
   const url = `${String(RENDER_EXTERNAL_URL).replace(/\/+$/, '')}/health`;
 
   setInterval(() => {
@@ -392,7 +419,9 @@ bot.action('wheel_play', async (ctx) => {
 
   await ctx.reply(`Congratulations! You won ${prize}! I will send it in ur Dm!`, getBackKeyboard());
   await insertGameLog(userId, ctx.from?.username || null, 'wheel', 'win', `prize=${prize}`);
-  await sendAdminLog(`🎰 Wheel win\n\nUser: ${username}\nPrize: ${prize}`);
+  sendAdminLog(`🎰 Wheel win\n\nUser: ${username}\nPrize: ${prize}`).catch((err) => {
+    console.error('Admin log delivery failed:', err?.message || err);
+  });
 });
 
 bot.action('cards', async (ctx) => {
@@ -416,13 +445,25 @@ bot.action('cards_start', async (ctx) => {
     return;
   }
 
+  const existingState = await getCardsState(userId);
+  if (existingState) {
+    await ctx.reply('You already have an active game. Choose a card or press Back.');
+    return;
+  }
+
   if (!(await consumeGameAccess(userId, 'cards'))) {
     await ctx.reply('You need to pay first to play.');
     return;
   }
 
   const layout = generateCardsLayout(1);
-  await saveCardsState(userId, 1, layout.correctCards, layout.bombCards);
+  const created = await createCardsState(userId, 1, layout.correctCards, layout.bombCards, false);
+
+  if (!created) {
+    await restoreGameAccess(userId, 'cards');
+    await ctx.reply('You already have an active game. Choose a card or press Back.');
+    return;
+  }
 
   await ctx.reply('Choose one of the cards', getCardPickKeyboard());
 });
@@ -445,7 +486,7 @@ bot.action(['card_1', 'card_2', 'card_3'], async (ctx) => {
   const selectedCard = Number(ctx.callbackQuery?.data?.split('_')[1]);
   const username = ctx.from?.username ? `@${ctx.from.username}` : 'unknown';
 
-  if (state.bombCards.includes(selectedCard)) {
+  if (state.isForcedLoss || state.bombCards.includes(selectedCard)) {
     const lostLevel = state.level;
     await resetCardsState(userId);
     await ctx.reply(
@@ -453,30 +494,27 @@ bot.action(['card_1', 'card_2', 'card_3'], async (ctx) => {
       getBackKeyboard()
     );
     await insertGameLog(userId, ctx.from?.username || null, 'cards', 'bomb_loss', `level=${lostLevel} card=${selectedCard}`);
-    await sendAdminLog(`💣 Cards bomb loss\n\nUser: ${username}\nLevel: ${lostLevel}\nCard: ${selectedCard}`);
+    sendAdminLog(`💣 Cards bomb loss\n\nUser: ${username}\nLevel: ${lostLevel}\nCard: ${selectedCard}`).catch((err) => {
+      console.error('Admin log delivery failed:', err?.message || err);
+    });
     return;
   }
 
   const currentLevel = state.level;
 
-  if (currentLevel >= 6) {
-    await resetCardsState(userId);
-    await ctx.reply(
-      'Booom💥It looks like you chose the wrong card and lost. All the photos you win will be sent to you in direct messages!',
-      getBackKeyboard()
-    );
-    await insertGameLog(userId, ctx.from?.username || null, 'cards', 'bomb_loss', `level=${currentLevel} card=${selectedCard}`);
-    await sendAdminLog(`💣 Cards bomb loss\n\nUser: ${username}\nLevel: ${currentLevel}\nCard: ${selectedCard}`);
-    return;
+  if (currentLevel >= 5) {
+    await saveCardsState(userId, currentLevel, [], [1, 2, 3], true);
+  } else {
+    const nextLevel = currentLevel + 1;
+    const nextLayout = generateCardsLayout(nextLevel);
+    await saveCardsState(userId, nextLevel, nextLayout.correctCards, nextLayout.bombCards, false);
   }
-
-  const nextLevel = currentLevel + 1;
-  const nextLayout = generateCardsLayout(nextLevel);
-  await saveCardsState(userId, nextLevel, nextLayout.correctCards, nextLayout.bombCards);
 
   await ctx.reply(LEVEL_WIN_TEXTS[currentLevel]);
   await insertGameLog(userId, ctx.from?.username || null, 'cards', 'level_success', `level=${currentLevel}`);
-  await sendAdminLog(`🃏 Card level win\n\nUser: ${username}\nLevel: ${currentLevel}`);
+  sendAdminLog(`🃏 Card level win\n\nUser: ${username}\nLevel: ${currentLevel}`).catch((err) => {
+    console.error('Admin log delivery failed:', err?.message || err);
+  });
   await ctx.reply('Choose one of the cards', getCardPickKeyboard());
 });
 
