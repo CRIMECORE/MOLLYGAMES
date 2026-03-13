@@ -1,6 +1,7 @@
 const express = require('express');
 const https = require('https');
 const { Telegraf, Markup } = require('telegraf');
+const { query, initDb, closeDb } = require('./db');
 
 const PORT = Number(process.env.PORT) || 3000;
 const BOT_TOKEN = process.env.BOT_TOKEN;
@@ -15,9 +16,6 @@ if (!BOT_TOKEN) {
 
 const app = express();
 const bot = new Telegraf(BOT_TOKEN);
-
-const cardsStateByUser = {};
-const userAccess = {};
 
 const LEVEL_WIN_TEXTS = {
   1: 'Congratulations, you removed Molly’s Shoes👟! Choose the next card.',
@@ -108,19 +106,6 @@ function generateCardsLayout(level) {
   };
 }
 
-function resetCardsState(userId) {
-  delete cardsStateByUser[userId];
-}
-
-function ensureCardsState(userId) {
-  const state = cardsStateByUser[userId];
-  if (!state) {
-    return null;
-  }
-
-  return state;
-}
-
 function normalizeUsername(username) {
   return String(username || '').replace(/^@/, '').toLowerCase();
 }
@@ -130,17 +115,120 @@ function isAdminUsername(username) {
   return ADMIN_USERNAMES.map(normalizeUsername).includes(normalized);
 }
 
-function ensureAccessUser(username) {
-  const normalized = normalizeUsername(username);
-  if (!normalized) {
+async function upsertUser(from) {
+  const userId = from?.id;
+  if (!userId) {
+    return;
+  }
+
+  const username = from?.username || null;
+  await query(
+    `
+      INSERT INTO users (telegram_id, username, updated_at)
+      VALUES ($1, $2, NOW())
+      ON CONFLICT (telegram_id)
+      DO UPDATE SET username = EXCLUDED.username, updated_at = NOW()
+    `,
+    [userId, username]
+  );
+}
+
+async function getTelegramIdByUsername(usernameRaw) {
+  const username = normalizeUsername(usernameRaw);
+  if (!username) {
     return null;
   }
 
-  if (!userAccess[normalized]) {
-    userAccess[normalized] = { wheel: 0, cards: 0 };
+  const result = await query('SELECT telegram_id FROM users WHERE LOWER(username) = $1 LIMIT 1', [username]);
+  return result.rows[0]?.telegram_id || null;
+}
+
+async function setAccess(telegramId, game, triesLeft) {
+  await query(
+    `
+      INSERT INTO user_access (telegram_id, game, tries_left, updated_at)
+      VALUES ($1, $2, $3, NOW())
+      ON CONFLICT (telegram_id, game)
+      DO UPDATE SET tries_left = EXCLUDED.tries_left, updated_at = NOW()
+    `,
+    [telegramId, game, triesLeft]
+  );
+}
+
+async function getAccess(telegramId, game) {
+  const result = await query('SELECT tries_left FROM user_access WHERE telegram_id = $1 AND game = $2', [telegramId, game]);
+  if (!result.rows[0]) {
+    return 0;
   }
 
-  return userAccess[normalized];
+  return Number(result.rows[0].tries_left) || 0;
+}
+
+async function consumeGameAccess(telegramId, game) {
+  const result = await query(
+    `
+      UPDATE user_access
+      SET tries_left = tries_left - 1, updated_at = NOW()
+      WHERE telegram_id = $1 AND game = $2 AND tries_left > 0
+      RETURNING tries_left
+    `,
+    [telegramId, game]
+  );
+
+  return result.rowCount > 0;
+}
+
+async function saveCardsState(telegramId, level, correctCards, bombCards) {
+  await query(
+    `
+      INSERT INTO cards_state (telegram_id, level, correct_cards, bomb_cards, updated_at)
+      VALUES ($1, $2, $3, $4, NOW())
+      ON CONFLICT (telegram_id)
+      DO UPDATE SET level = EXCLUDED.level, correct_cards = EXCLUDED.correct_cards, bomb_cards = EXCLUDED.bomb_cards, updated_at = NOW()
+    `,
+    [telegramId, level, JSON.stringify(correctCards), JSON.stringify(bombCards)]
+  );
+}
+
+async function getCardsState(telegramId) {
+  const result = await query('SELECT level, correct_cards, bomb_cards FROM cards_state WHERE telegram_id = $1', [telegramId]);
+  if (!result.rows[0]) {
+    return null;
+  }
+
+  return {
+    level: Number(result.rows[0].level),
+    correctCards: JSON.parse(result.rows[0].correct_cards),
+    bombCards: JSON.parse(result.rows[0].bomb_cards)
+  };
+}
+
+async function resetCardsState(telegramId) {
+  await query('DELETE FROM cards_state WHERE telegram_id = $1', [telegramId]);
+}
+
+async function insertGameLog(telegramId, username, game, eventType, details) {
+  await query(
+    'INSERT INTO game_logs (telegram_id, username, game, event_type, details) VALUES ($1, $2, $3, $4, $5)',
+    [telegramId || null, username || null, game, eventType, details || null]
+  );
+}
+
+async function getAdminTelegramIds() {
+  const normalizedAdmins = [...new Set(ADMIN_USERNAMES.map(normalizeUsername).filter(Boolean))];
+  const ids = [];
+
+  for (const adminUsername of normalizedAdmins) {
+    const adminId = await getTelegramIdByUsername(adminUsername);
+    if (!adminId) {
+      console.warn(`Admin @${adminUsername} has not started the bot yet. Skipping log delivery.`);
+      continue;
+    }
+
+    ids.push(adminId);
+  }
+
+  return ids;
 }
 
 async function getNormalizedUsernameOrReply(ctx) {
@@ -153,25 +241,15 @@ async function getNormalizedUsernameOrReply(ctx) {
   return normalized;
 }
 
-function consumeGameAccess(username, game) {
-  const access = ensureAccessUser(username);
-  if (!access || !Number.isInteger(access[game]) || access[game] <= 0) {
-    return false;
-  }
-
-  access[game] -= 1;
-  return true;
-}
-
 async function sendAdminLog(message) {
-  const admins = [...new Set(ADMIN_USERNAMES.map(normalizeUsername).filter(Boolean))];
+  const adminIds = await getAdminTelegramIds();
 
-  for (const admin of admins) {
+  for (const adminId of adminIds) {
     try {
-      await bot.telegram.sendMessage(`@${admin}`, message);
+      await bot.telegram.sendMessage(adminId, message);
     } catch (err) {
       console.error('Admin log delivery failed:', {
-        admin,
+        adminId,
         message: err?.message || err
       });
     }
@@ -196,6 +274,16 @@ function startRenderSelfPing() {
   }, 5 * 60 * 1000);
 }
 
+bot.use(async (ctx, next) => {
+  try {
+    await upsertUser(ctx.from);
+  } catch (err) {
+    console.error('Failed to upsert user:', err?.message || err);
+  }
+
+  return next();
+});
+
 bot.command(['grant', 'revoke', 'check'], async (ctx) => {
   const fromUsername = ctx.from?.username;
   if (!isAdminUsername(fromUsername)) {
@@ -214,6 +302,12 @@ bot.command(['grant', 'revoke', 'check'], async (ctx) => {
     return;
   }
 
+  const targetTelegramId = await getTelegramIdByUsername(targetUsername);
+  if (!targetTelegramId) {
+    await ctx.reply('User not found. The user must start the bot first.');
+    return;
+  }
+
   if (command === '/grant') {
     if (!['wheel', 'cards'].includes(gameRaw)) {
       return;
@@ -224,8 +318,8 @@ bot.command(['grant', 'revoke', 'check'], async (ctx) => {
       return;
     }
 
-    const access = ensureAccessUser(targetUsername);
-    access[gameRaw] = amount;
+    await setAccess(targetTelegramId, gameRaw, amount);
+    await insertGameLog(ctx.from?.id, ctx.from?.username || null, 'admin', 'grant', `target=@${targetUsername} game=${gameRaw} tries=${amount}`);
     await ctx.reply(`Granted ${gameRaw} ${amount} to @${targetUsername}`);
     return;
   }
@@ -235,15 +329,16 @@ bot.command(['grant', 'revoke', 'check'], async (ctx) => {
       return;
     }
 
-    const access = ensureAccessUser(targetUsername);
-    access[gameRaw] = 0;
+    await setAccess(targetTelegramId, gameRaw, 0);
+    await insertGameLog(ctx.from?.id, ctx.from?.username || null, 'admin', 'revoke', `target=@${targetUsername} game=${gameRaw}`);
     await ctx.reply(`Revoked ${gameRaw} for @${targetUsername}`);
     return;
   }
 
   if (command === '/check') {
-    const access = ensureAccessUser(targetUsername);
-    await ctx.reply(`@${targetUsername}\nwheel: ${access.wheel}\ncards: ${access.cards}`);
+    const wheel = await getAccess(targetTelegramId, 'wheel');
+    const cards = await getAccess(targetTelegramId, 'cards');
+    await ctx.reply(`@${targetUsername}\nwheel: ${wheel}\ncards: ${cards}`);
   }
 });
 
@@ -255,7 +350,7 @@ bot.start(async (ctx) => {
 
   const userId = ctx.from?.id;
   if (userId) {
-    resetCardsState(userId);
+    await resetCardsState(userId);
   }
 
   await ctx.reply('Choose a game', getMainMenuKeyboard());
@@ -281,7 +376,13 @@ bot.action('wheel_play', async (ctx) => {
     return;
   }
 
-  if (!consumeGameAccess(normalizedUsername, 'wheel')) {
+  const userId = ctx.from?.id;
+  if (!userId) {
+    await ctx.reply('Choose a game', getMainMenuKeyboard());
+    return;
+  }
+
+  if (!(await consumeGameAccess(userId, 'wheel'))) {
     await ctx.reply('You need to pay first to play.');
     return;
   }
@@ -290,6 +391,7 @@ bot.action('wheel_play', async (ctx) => {
   const username = ctx.from?.username ? `@${ctx.from.username}` : 'unknown';
 
   await ctx.reply(`Congratulations! You won ${prize}! I will send it in ur Dm!`, getBackKeyboard());
+  await insertGameLog(userId, ctx.from?.username || null, 'wheel', 'win', `prize=${prize}`);
   await sendAdminLog(`🎰 Wheel win\n\nUser: ${username}\nPrize: ${prize}`);
 });
 
@@ -308,21 +410,19 @@ bot.action('cards_start', async (ctx) => {
     return;
   }
 
-  if (!consumeGameAccess(normalizedUsername, 'cards')) {
-    await ctx.reply('You need to pay first to play.');
-    return;
-  }
-
   const userId = ctx.from?.id;
   if (!userId) {
     await ctx.reply('Choose a game', getMainMenuKeyboard());
     return;
   }
 
-  cardsStateByUser[userId] = {
-    level: 1,
-    ...generateCardsLayout(1)
-  };
+  if (!(await consumeGameAccess(userId, 'cards'))) {
+    await ctx.reply('You need to pay first to play.');
+    return;
+  }
+
+  const layout = generateCardsLayout(1);
+  await saveCardsState(userId, 1, layout.correctCards, layout.bombCards);
 
   await ctx.reply('Choose one of the cards', getCardPickKeyboard());
 });
@@ -336,7 +436,7 @@ bot.action(['card_1', 'card_2', 'card_3'], async (ctx) => {
     return;
   }
 
-  const state = ensureCardsState(userId);
+  const state = await getCardsState(userId);
   if (!state) {
     await ctx.reply('Game session expired. Returning to main menu.', getMainMenuKeyboard());
     return;
@@ -347,11 +447,12 @@ bot.action(['card_1', 'card_2', 'card_3'], async (ctx) => {
 
   if (state.bombCards.includes(selectedCard)) {
     const lostLevel = state.level;
-    resetCardsState(userId);
+    await resetCardsState(userId);
     await ctx.reply(
       'Booom💥It looks like you chose the wrong card and lost. All the photos you win will be sent to you in direct messages!',
       getBackKeyboard()
     );
+    await insertGameLog(userId, ctx.from?.username || null, 'cards', 'bomb_loss', `level=${lostLevel} card=${selectedCard}`);
     await sendAdminLog(`💣 Cards bomb loss\n\nUser: ${username}\nLevel: ${lostLevel}\nCard: ${selectedCard}`);
     return;
   }
@@ -359,22 +460,22 @@ bot.action(['card_1', 'card_2', 'card_3'], async (ctx) => {
   const currentLevel = state.level;
 
   if (currentLevel >= 6) {
-    resetCardsState(userId);
+    await resetCardsState(userId);
     await ctx.reply(
       'Booom💥It looks like you chose the wrong card and lost. All the photos you win will be sent to you in direct messages!',
       getBackKeyboard()
     );
+    await insertGameLog(userId, ctx.from?.username || null, 'cards', 'bomb_loss', `level=${currentLevel} card=${selectedCard}`);
     await sendAdminLog(`💣 Cards bomb loss\n\nUser: ${username}\nLevel: ${currentLevel}\nCard: ${selectedCard}`);
     return;
   }
 
   const nextLevel = currentLevel + 1;
-  cardsStateByUser[userId] = {
-    level: nextLevel,
-    ...generateCardsLayout(nextLevel)
-  };
+  const nextLayout = generateCardsLayout(nextLevel);
+  await saveCardsState(userId, nextLevel, nextLayout.correctCards, nextLayout.bombCards);
 
   await ctx.reply(LEVEL_WIN_TEXTS[currentLevel]);
+  await insertGameLog(userId, ctx.from?.username || null, 'cards', 'level_success', `level=${currentLevel}`);
   await sendAdminLog(`🃏 Card level win\n\nUser: ${username}\nLevel: ${currentLevel}`);
   await ctx.reply('Choose one of the cards', getCardPickKeyboard());
 });
@@ -384,7 +485,7 @@ bot.action('back_main', async (ctx) => {
 
   const userId = ctx.from?.id;
   if (userId) {
-    resetCardsState(userId);
+    await resetCardsState(userId);
   }
 
   await ctx.reply('Choose a game', getMainMenuKeyboard());
@@ -399,12 +500,10 @@ bot.catch((err, ctx) => {
 
 app.use(express.json());
 
-// Health endpoint for Render checks.
 app.get('/health', (_req, res) => {
   res.status(200).send('ok');
 });
 
-// Allow only POST requests for Telegram webhook updates.
 app.use((req, res, next) => {
   if (req.path === WEBHOOK_PATH && req.method !== 'POST') {
     return res.status(405).send('method_not_allowed');
@@ -413,7 +512,6 @@ app.use((req, res, next) => {
   return next();
 });
 
-// Diagnostic log for incoming webhook updates.
 app.use((req, _res, next) => {
   if (req.path === WEBHOOK_PATH && req.method === 'POST') {
     console.log('Webhook update received', {
@@ -426,7 +524,6 @@ app.use((req, _res, next) => {
   return next();
 });
 
-// Telegram webhook endpoint.
 app.use(bot.webhookCallback(WEBHOOK_PATH));
 
 app.use((err, _req, res, _next) => {
@@ -435,6 +532,14 @@ app.use((err, _req, res, _next) => {
 });
 
 async function startServer() {
+  try {
+    await query('SELECT 1');
+    await initDb();
+  } catch (err) {
+    console.error('Database startup failed:', err?.message || err);
+    process.exit(1);
+  }
+
   const server = app.listen(PORT, () => {
     console.log(`HTTP server listening on ${PORT}`);
   });
@@ -468,7 +573,14 @@ async function startServer() {
       console.error('Bot shutdown error:', err?.message || err);
     }
 
-    server.close(() => process.exit(0));
+    server.close(async () => {
+      try {
+        await closeDb();
+      } catch (err) {
+        console.error('DB shutdown error:', err?.message || err);
+      }
+      process.exit(0);
+    });
   };
 
   process.once('SIGINT', () => gracefulShutdown('SIGINT'));
