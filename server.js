@@ -13,10 +13,103 @@ if (!BOT_TOKEN) {
 const app = express();
 const bot = new Telegraf(BOT_TOKEN);
 
-const gameKeyboard = Markup.inlineKeyboard([
-  [Markup.button.callback('Колесо фортуны', 'wheel')],
-  [Markup.button.callback('Карты', 'cards')]
-]);
+const cardsStateByUser = {};
+
+const LEVEL_WIN_TEXTS = {
+  1: 'Congratulations, you removed Molly’s Shoes👟! Choose the next card.',
+  2: 'Congratulations, you removed Molly’s socks🧦! Choose the next card.',
+  3: 'Congratulations, you removed Molly’s T-shirt 👕! Choose the next card.',
+  4: 'Congratulations, you removed Molly’s Skirt 👗! Choose the next card.',
+  5: 'Congratulations, you removed Molly’s Bra 👙! Choose the next card.',
+  6: 'Congratulations, you removed Molly’s Panties 🥳! All the photos you win will be sent to you in direct messages!'
+};
+
+function getMainMenuKeyboard() {
+  return Markup.inlineKeyboard([
+    [Markup.button.callback('Wheel of Fortune 🎰', 'wheel')],
+    [Markup.button.callback('Cards ♣️♥️♠️♦️', 'cards')]
+  ]);
+}
+
+function getWheelMenuKeyboard() {
+  return Markup.inlineKeyboard([
+    [Markup.button.callback('Play 🔥', 'wheel_play')],
+    [Markup.button.callback('Prizes 🎁', 'wheel_prizes')],
+    [Markup.button.callback('Back 🔙', 'back_main')]
+  ]);
+}
+
+function getBackKeyboard() {
+  return Markup.inlineKeyboard([[Markup.button.callback('Back 🔙', 'back_main')]]);
+}
+
+function getCardsMenuKeyboard() {
+  return Markup.inlineKeyboard([
+    [Markup.button.callback('Play 🔥', 'cards_start')],
+    [Markup.button.callback('Back 🔙', 'back_main')]
+  ]);
+}
+
+function getCardPickKeyboard() {
+  return Markup.inlineKeyboard([
+    [Markup.button.callback('1', 'card_1')],
+    [Markup.button.callback('2', 'card_2')],
+    [Markup.button.callback('3', 'card_3')]
+  ]);
+}
+
+function pickRandom(items) {
+  return items[Math.floor(Math.random() * items.length)];
+}
+
+function getWeightedWheelPrize() {
+  const roll = Math.random();
+
+  if (roll < 0.5) {
+    return pickRandom(['Stockings', 'Bare feet', 'Armpits']);
+  }
+
+  if (roll < 0.95) {
+    return pickRandom(['Butt in panties', 'Pussy in panties']);
+  }
+
+  if (roll < 0.999) {
+    return pickRandom(['Boobs', 'BJ']);
+  }
+
+  return 'Bare butt';
+}
+
+function generateCardsLayout(level) {
+  const positions = [1, 2, 3];
+
+  if (level >= 1 && level <= 3) {
+    const bombCard = pickRandom(positions);
+    return {
+      correctCards: positions.filter((pos) => pos !== bombCard),
+      bombCards: [bombCard]
+    };
+  }
+
+  const correctCard = pickRandom(positions);
+  return {
+    correctCards: [correctCard],
+    bombCards: positions.filter((pos) => pos !== correctCard)
+  };
+}
+
+function resetCardsState(userId) {
+  delete cardsStateByUser[userId];
+}
+
+function ensureCardsState(userId) {
+  const state = cardsStateByUser[userId];
+  if (!state) {
+    return null;
+  }
+
+  return state;
+}
 
 bot.start(async (ctx) => {
   console.log('Received /start', {
@@ -24,17 +117,111 @@ bot.start(async (ctx) => {
     fromId: ctx.from?.id
   });
 
-  await ctx.reply('Выбери игру', gameKeyboard);
+  const userId = ctx.from?.id;
+  if (userId) {
+    resetCardsState(userId);
+  }
+
+  await ctx.reply('Choose a game', getMainMenuKeyboard());
 });
 
-bot.action(['wheel', 'cards'], async (ctx) => {
-  console.log('Received callback button click', {
-    chatId: ctx.chat?.id,
-    fromId: ctx.from?.id,
-    data: ctx.callbackQuery?.data
-  });
-
+bot.action('wheel', async (ctx) => {
   await ctx.answerCbQuery();
+  await ctx.reply('Press Play and spin the Wheel of Fortune to win photos of Molly!', getWheelMenuKeyboard());
+});
+
+bot.action('wheel_prizes', async (ctx) => {
+  await ctx.answerCbQuery();
+  await ctx.reply(
+    'Prizes:\n\n⚪️ Stockings\n⚪️ Bare feet\n⚪️ Armpits\n🔵 Butt in panties\n🔵 Pussy in panties\n🟣 Boobs\n🟣 BJ\n🔴 Bare butt\n🟡 Pussy',
+    getBackKeyboard()
+  );
+});
+
+bot.action('wheel_play', async (ctx) => {
+  await ctx.answerCbQuery();
+  const prize = getWeightedWheelPrize();
+  await ctx.reply(`Congratulations! You won ${prize}! I will send it in ur Dm!`, getBackKeyboard());
+});
+
+bot.action('cards', async (ctx) => {
+  await ctx.answerCbQuery();
+  await ctx.reply(
+    'You need to undress Molly. Choose one of the cards, but be aware that one of them hides a bomb that resets your progress. With each correct card, you receive a reward in direct messages (a photo of Molly without a piece of clothing; the higher the level you reach, the less clothing she has on)',
+    getCardsMenuKeyboard()
+  );
+});
+
+bot.action('cards_start', async (ctx) => {
+  await ctx.answerCbQuery();
+
+  const userId = ctx.from?.id;
+  if (!userId) {
+    await ctx.reply('Choose a game', getMainMenuKeyboard());
+    return;
+  }
+
+  cardsStateByUser[userId] = {
+    level: 1,
+    ...generateCardsLayout(1)
+  };
+
+  await ctx.reply('Choose one of the cards', getCardPickKeyboard());
+});
+
+bot.action(['card_1', 'card_2', 'card_3'], async (ctx) => {
+  await ctx.answerCbQuery();
+
+  const userId = ctx.from?.id;
+  if (!userId) {
+    await ctx.reply('Choose a game', getMainMenuKeyboard());
+    return;
+  }
+
+  const state = ensureCardsState(userId);
+  if (!state) {
+    await ctx.reply('Game session expired. Returning to main menu.', getMainMenuKeyboard());
+    return;
+  }
+
+  const selectedCard = Number(ctx.callbackQuery?.data?.split('_')[1]);
+
+  if (state.bombCards.includes(selectedCard)) {
+    resetCardsState(userId);
+    await ctx.reply(
+      'Booom💥It looks like you chose the wrong card and lost. All the photos you win will be sent to you in direct messages!',
+      getBackKeyboard()
+    );
+    return;
+  }
+
+  const currentLevel = state.level;
+
+  if (currentLevel === 6) {
+    resetCardsState(userId);
+    await ctx.reply(LEVEL_WIN_TEXTS[6], getBackKeyboard());
+    return;
+  }
+
+  const nextLevel = currentLevel + 1;
+  cardsStateByUser[userId] = {
+    level: nextLevel,
+    ...generateCardsLayout(nextLevel)
+  };
+
+  await ctx.reply(LEVEL_WIN_TEXTS[currentLevel]);
+  await ctx.reply('Choose one of the cards', getCardPickKeyboard());
+});
+
+bot.action('back_main', async (ctx) => {
+  await ctx.answerCbQuery();
+
+  const userId = ctx.from?.id;
+  if (userId) {
+    resetCardsState(userId);
+  }
+
+  await ctx.reply('Choose a game', getMainMenuKeyboard());
 });
 
 bot.catch((err, ctx) => {
