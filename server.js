@@ -7,7 +7,7 @@ const BOT_TOKEN = process.env.BOT_TOKEN;
 const RENDER_EXTERNAL_URL = process.env.RENDER_EXTERNAL_URL;
 const WEBHOOK_PATH = '/telegram/webhook';
 
-const ADMIN_USERNAMES = ['username1', 'username2'];
+const ADMIN_USERNAMES = ['gabbyfordog'];
 
 if (!BOT_TOKEN) {
   throw new Error('BOT_TOKEN is required');
@@ -24,8 +24,7 @@ const LEVEL_WIN_TEXTS = {
   2: 'Congratulations, you removed Molly’s socks🧦! Choose the next card.',
   3: 'Congratulations, you removed Molly’s T-shirt 👕! Choose the next card.',
   4: 'Congratulations, you removed Molly’s Skirt 👗! Choose the next card.',
-  5: 'Congratulations, you removed Molly’s Bra 👙! Choose the next card.',
-  6: 'Congratulations, you removed Molly’s Panties 🥳! All the photos you win will be sent to you in direct messages!'
+  5: 'Congratulations, you removed Molly’s Bra 👙! Choose the next card.'
 };
 
 function getMainMenuKeyboard() {
@@ -87,7 +86,7 @@ function getWeightedWheelPrize() {
 function generateCardsLayout(level) {
   const positions = [1, 2, 3];
 
-  if (level === 6) {
+  if (level >= 6) {
     return {
       correctCards: [],
       bombCards: positions
@@ -144,6 +143,16 @@ function ensureAccessUser(username) {
   return userAccess[normalized];
 }
 
+async function getNormalizedUsernameOrReply(ctx) {
+  const normalized = normalizeUsername(ctx.from?.username);
+  if (!normalized) {
+    await ctx.reply('You need a Telegram username to play. Please set a username in Telegram settings first.');
+    return null;
+  }
+
+  return normalized;
+}
+
 function consumeGameAccess(username, game) {
   const access = ensureAccessUser(username);
   if (!access || !Number.isInteger(access[game]) || access[game] <= 0) {
@@ -174,8 +183,7 @@ function startRenderSelfPing() {
     return;
   }
 
-  const normalizedBase = String(RENDER_EXTERNAL_URL).replace(/^https?:\/\//, '').replace(/\/+$/, '');
-  const url = `https://${normalizedBase}/health`;
+  const url = `${String(RENDER_EXTERNAL_URL).replace(/\/+$/, '')}/health`;
 
   setInterval(() => {
     https
@@ -255,12 +263,6 @@ bot.start(async (ctx) => {
 
 bot.action('wheel', async (ctx) => {
   await ctx.answerCbQuery();
-
-  if (!consumeGameAccess(ctx.from?.username, 'wheel')) {
-    await ctx.reply('You need to pay first to play.');
-    return;
-  }
-
   await ctx.reply('Press Play and spin the Wheel of Fortune to win photos of Molly!', getWheelMenuKeyboard());
 });
 
@@ -274,6 +276,16 @@ bot.action('wheel_prizes', async (ctx) => {
 
 bot.action('wheel_play', async (ctx) => {
   await ctx.answerCbQuery();
+  const normalizedUsername = await getNormalizedUsernameOrReply(ctx);
+  if (!normalizedUsername) {
+    return;
+  }
+
+  if (!consumeGameAccess(normalizedUsername, 'wheel')) {
+    await ctx.reply('You need to pay first to play.');
+    return;
+  }
+
   const prize = getWeightedWheelPrize();
   const username = ctx.from?.username ? `@${ctx.from.username}` : 'unknown';
 
@@ -283,12 +295,6 @@ bot.action('wheel_play', async (ctx) => {
 
 bot.action('cards', async (ctx) => {
   await ctx.answerCbQuery();
-
-  if (!consumeGameAccess(ctx.from?.username, 'cards')) {
-    await ctx.reply('You need to pay first to play.');
-    return;
-  }
-
   await ctx.reply(
     'You need to undress Molly. Choose one of the cards, but be aware that one of them hides a bomb that resets your progress. With each correct card, you receive a reward in direct messages (a photo of Molly without a piece of clothing; the higher the level you reach, the less clothing she has on)',
     getCardsMenuKeyboard()
@@ -297,6 +303,15 @@ bot.action('cards', async (ctx) => {
 
 bot.action('cards_start', async (ctx) => {
   await ctx.answerCbQuery();
+  const normalizedUsername = await getNormalizedUsernameOrReply(ctx);
+  if (!normalizedUsername) {
+    return;
+  }
+
+  if (!consumeGameAccess(normalizedUsername, 'cards')) {
+    await ctx.reply('You need to pay first to play.');
+    return;
+  }
 
   const userId = ctx.from?.id;
   if (!userId) {
@@ -343,9 +358,13 @@ bot.action(['card_1', 'card_2', 'card_3'], async (ctx) => {
 
   const currentLevel = state.level;
 
-  if (currentLevel === 6) {
+  if (currentLevel >= 6) {
     resetCardsState(userId);
-    await ctx.reply(LEVEL_WIN_TEXTS[6], getBackKeyboard());
+    await ctx.reply(
+      'Booom💥It looks like you chose the wrong card and lost. All the photos you win will be sent to you in direct messages!',
+      getBackKeyboard()
+    );
+    await sendAdminLog(`💣 Cards bomb loss\n\nUser: ${username}\nLevel: ${currentLevel}\nCard: ${selectedCard}`);
     return;
   }
 
