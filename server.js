@@ -1,81 +1,90 @@
-const express = require("express");
-const { Telegraf, Markup } = require("telegraf");
+const express = require('express');
+const { Telegraf, Markup } = require('telegraf');
 
-const BOT_TOKEN = "8721496444:AAH1c4XTcDegDMX_h5NWWaMCVnhYb01Hp8U";
-
-const token = process.env.BOT_TOKEN || BOT_TOKEN;
 const PORT = Number(process.env.PORT) || 3000;
+const BOT_TOKEN = process.env.BOT_TOKEN;
 const RENDER_EXTERNAL_URL = process.env.RENDER_EXTERNAL_URL;
-const WEBHOOK_PATH = "/telegram/webhook";
+const WEBHOOK_PATH = '/telegram/webhook';
 
-if (!token) {
-  throw new Error("BOT_TOKEN не задан");
+if (!BOT_TOKEN) {
+  throw new Error('BOT_TOKEN is required');
 }
 
 const app = express();
-const bot = new Telegraf(token);
+const bot = new Telegraf(BOT_TOKEN);
+
+const gameKeyboard = Markup.inlineKeyboard([
+  [Markup.button.callback('Колесо фортуны', 'wheel')],
+  [Markup.button.callback('Карты', 'cards')]
+]);
 
 bot.start(async (ctx) => {
-  await ctx.reply(
-    "Выбери игру",
-    Markup.inlineKeyboard([
-      [Markup.button.callback("Колесо фортуны", "wheel")],
-      [Markup.button.callback("Карты", "cards")]
-    ])
-  );
+  await ctx.reply('Выбери игру', gameKeyboard);
 });
 
-bot.action("wheel", async (ctx) => {
+bot.action(['wheel', 'cards'], async (ctx) => {
   await ctx.answerCbQuery();
 });
 
-bot.action("cards", async (ctx) => {
-  await ctx.answerCbQuery();
-});
-
-app.get("/health", (_req, res) => {
-  res.status(200).send("ok");
+bot.catch((err, ctx) => {
+  console.error('Bot error:', {
+    updateType: ctx?.updateType,
+    message: err?.message
+  });
 });
 
 app.use(express.json());
+
+// Health endpoint for Render checks.
+app.get('/health', (_req, res) => {
+  res.status(200).send('ok');
+});
+
+// Telegram webhook endpoint.
 app.use(WEBHOOK_PATH, bot.webhookCallback(WEBHOOK_PATH));
 
 app.use((err, _req, res, _next) => {
-  console.error("HTTP error:", err);
-  res.status(500).send("internal_error");
+  console.error('HTTP error:', err?.message || err);
+  res.status(500).send('internal_error');
 });
 
-bot.catch((err) => {
-  console.error("Bot error:", err);
-});
-
-async function start() {
-  if (RENDER_EXTERNAL_URL) {
-    const baseUrl = RENDER_EXTERNAL_URL.replace(/\/$/, "");
-    const webhookUrl = `${baseUrl}${WEBHOOK_PATH}`;
-
-    await bot.telegram.setWebhook(webhookUrl);
-    console.log(`Webhook set: ${webhookUrl}`);
-  } else {
-    await bot.telegram.deleteWebhook({ drop_pending_updates: false });
-    await bot.launch();
-    console.log("RENDER_EXTERNAL_URL не найден, запущен polling для локальной разработки");
-
-    const stop = (signal) => {
-      bot.stop(signal);
-      process.exit(0);
-    };
-
-    process.once("SIGINT", () => stop("SIGINT"));
-    process.once("SIGTERM", () => stop("SIGTERM"));
-  }
-
-  app.listen(PORT, () => {
+async function startServer() {
+  const server = app.listen(PORT, () => {
     console.log(`HTTP server listening on ${PORT}`);
   });
+
+  try {
+    if (RENDER_EXTERNAL_URL) {
+      const baseUrl = RENDER_EXTERNAL_URL.replace(/\/$/, '');
+      const webhookUrl = `${baseUrl}${WEBHOOK_PATH}`;
+
+      await bot.telegram.setWebhook(webhookUrl);
+      console.log(`Webhook mode enabled: ${webhookUrl}`);
+    } else {
+      await bot.telegram.deleteWebhook({ drop_pending_updates: false });
+      await bot.launch();
+      console.log('Polling mode enabled for local development');
+    }
+  } catch (err) {
+    console.error('Startup error:', err?.message || err);
+    server.close(() => process.exit(1));
+    return;
+  }
+
+  const gracefulShutdown = async (signal) => {
+    console.log(`Received ${signal}, shutting down...`);
+
+    try {
+      await bot.stop(signal);
+    } catch (err) {
+      console.error('Bot shutdown error:', err?.message || err);
+    }
+
+    server.close(() => process.exit(0));
+  };
+
+  process.once('SIGINT', () => gracefulShutdown('SIGINT'));
+  process.once('SIGTERM', () => gracefulShutdown('SIGTERM'));
 }
 
-start().catch((err) => {
-  console.error("Startup error:", err);
-  process.exit(1);
-});
+startServer();

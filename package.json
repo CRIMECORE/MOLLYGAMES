@@ -1,7 +1,7 @@
 {
   "name": "mollygames-telegram-bot",
   "version": "1.0.0",
-  "description": "Минимальный Telegram-бот на Node.js/Express/Telegraf для Render",
+  "description": "Minimal Telegram bot on Node.js + Express + Telegraf for Render",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
