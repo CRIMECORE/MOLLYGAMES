@@ -9,6 +9,7 @@ const RENDER_EXTERNAL_URL = process.env.RENDER_EXTERNAL_URL;
 const WEBHOOK_PATH = '/telegram/webhook';
 
 const ADMIN_USERNAMES = ['gabbyfordog'];
+const VIP_STATE_MARKER = 99;
 
 if (!BOT_TOKEN) {
   throw new Error('BOT_TOKEN is required');
@@ -25,29 +26,56 @@ const LEVEL_WIN_TEXTS = {
   5: 'Congratulations, you removed Molly’s Bra 👙! Choose the next card.'
 };
 
-function getMainMenuKeyboard() {
+const VIP_LEVEL_WIN_TEXTS = {
+  1: 'Congratulations, Molly removed her clothes 👗! Choose the next card.',
+  2: 'Congratulations, Molly started a teasing foot play. Choose the next card.',
+  3: 'Congratulations, Molly started an oral moment. Choose the next card.',
+  4: 'Congratulations, Molly moved to a riding position. Choose the next card.',
+  5: 'Congratulations, Molly intensified the experience. Choose the next card.',
+  6: 'Congratulations, Molly reached the final exclusive moment 🥳!\nAll videos you win will be sent to you in direct messages.'
+};
+
+const GAME_LABELS = {
+  wheel: 'Wheel of Fortune',
+  cards: 'Cards',
+  vip_wheel: 'VIP Wheel of Fortune',
+  vip_cards: 'VIP Cards'
+};
+
+function getStartKeyboard() {
   return Markup.inlineKeyboard([
-    [Markup.button.callback('Wheel of Fortune 🎰', 'wheel')],
-    [Markup.button.callback('Cards ♣️♥️♠️♦️', 'cards')]
+    [Markup.button.callback('Play 🔥', 'menu_games')],
+    [Markup.button.callback('Rules 📋', 'menu_rules')],
+    [Markup.button.callback('Pay 💰', 'menu_pay')]
   ]);
 }
 
-function getWheelMenuKeyboard() {
+function getGameMenuKeyboard() {
   return Markup.inlineKeyboard([
-    [Markup.button.callback('Play 🔥', 'wheel_play')],
-    [Markup.button.callback('Prizes 🎁', 'wheel_prizes')],
-    [Markup.button.callback('Back 🔙', 'back_main')]
+    [Markup.button.callback('Wheel of Fortune 🎰', 'game_wheel')],
+    [Markup.button.callback('Cards ♣️♥️♠️♦️', 'game_cards')],
+    [Markup.button.callback('VIP Wheel of Fortune 🎰', 'game_vip_wheel')],
+    [Markup.button.callback('VIP Cards ♣️♥️♠️♦️', 'game_vip_cards')],
+    [Markup.button.callback('Back 🔙', 'back_start')]
   ]);
 }
 
-function getBackKeyboard() {
-  return Markup.inlineKeyboard([[Markup.button.callback('Back 🔙', 'back_main')]]);
+function getWheelMenuKeyboard(isVip = false) {
+  return Markup.inlineKeyboard([
+    [Markup.button.callback('Play 🔥', isVip ? 'vip_wheel_play' : 'wheel_play')],
+    [Markup.button.callback('Prizes 🎁', isVip ? 'vip_wheel_prizes' : 'wheel_prizes')],
+    [Markup.button.callback('Back 🔙', 'menu_games')]
+  ]);
 }
 
-function getCardsMenuKeyboard() {
+function getBackToStartKeyboard() {
+  return Markup.inlineKeyboard([[Markup.button.callback('Back 🔙', 'back_start')]]);
+}
+
+function getCardsMenuKeyboard(isVip = false) {
   return Markup.inlineKeyboard([
-    [Markup.button.callback('Play 🔥', 'cards_start')],
-    [Markup.button.callback('Back 🔙', 'back_main')]
+    [Markup.button.callback('Play 🔥', isVip ? 'vip_cards_start' : 'cards_start')],
+    [Markup.button.callback('Back 🔙', 'menu_games')]
   ]);
 }
 
@@ -56,6 +84,14 @@ function getCardPickKeyboard() {
     [Markup.button.callback('1', 'card_1')],
     [Markup.button.callback('2', 'card_2')],
     [Markup.button.callback('3', 'card_3')]
+  ]);
+}
+
+function getPayKeyboard() {
+  return Markup.inlineKeyboard([
+    [Markup.button.url('OnlyFans', 'https://onlyfans.com/playboymolly?utm_source=hoobe&utm_medium=social')],
+    [Markup.button.url('Fansly', 'https://fansly.com/lilmollypill/posts')],
+    [Markup.button.callback('Back 🔙', 'back_start')]
   ]);
 }
 
@@ -79,6 +115,24 @@ function getWeightedWheelPrize() {
   }
 
   return 'Bare butt';
+}
+
+function getWeightedVipWheelPrize() {
+  const roll = Math.random();
+
+  if (roll < 0.5) {
+    return pickRandom(['Tits pic', 'Nude Foot job video', 'Nude butt pic']);
+  }
+
+  if (roll < 0.96) {
+    return pickRandom(['Full nude pic', 'Bj video']);
+  }
+
+  if (roll < 0.999) {
+    return pickRandom(['Pussy pic', 'Dildo ride video']);
+  }
+
+  return 'Custom video';
 }
 
 function generateCardsLayout(level) {
@@ -106,6 +160,27 @@ function normalizeUsername(username) {
 function isAdminUsername(username) {
   const normalized = normalizeUsername(username);
   return ADMIN_USERNAMES.map(normalizeUsername).includes(normalized);
+}
+
+function encodeCardsArray(cards, game) {
+  if (game === 'vip_cards') {
+    return [...cards, VIP_STATE_MARKER];
+  }
+
+  return cards;
+}
+
+function decodeCardsState(correctCardsRaw, bombCardsRaw) {
+  const correctParsed = JSON.parse(correctCardsRaw || '[]');
+  const bombParsed = JSON.parse(bombCardsRaw || '[]');
+
+  const isVip = correctParsed.includes(VIP_STATE_MARKER) || bombParsed.includes(VIP_STATE_MARKER);
+
+  return {
+    game: isVip ? 'vip_cards' : 'cards',
+    correctCards: correctParsed.filter((value) => [1, 2, 3].includes(value)),
+    bombCards: bombParsed.filter((value) => [1, 2, 3].includes(value))
+  };
 }
 
 async function upsertUser(from) {
@@ -182,7 +257,7 @@ async function restoreGameAccess(telegramId, game) {
   );
 }
 
-async function createCardsState(telegramId, level, correctCards, bombCards, isForcedLoss = false) {
+async function createCardsState(telegramId, game, level, correctCards, bombCards, isForcedLoss = false) {
   const result = await query(
     `
       INSERT INTO cards_state (telegram_id, level, is_forced_loss, correct_cards, bomb_cards, updated_at)
@@ -190,13 +265,13 @@ async function createCardsState(telegramId, level, correctCards, bombCards, isFo
       ON CONFLICT (telegram_id) DO NOTHING
       RETURNING telegram_id
     `,
-    [telegramId, level, isForcedLoss, JSON.stringify(correctCards), JSON.stringify(bombCards)]
+    [telegramId, level, isForcedLoss, JSON.stringify(encodeCardsArray(correctCards, game)), JSON.stringify(encodeCardsArray(bombCards, game))]
   );
 
   return result.rowCount === 1;
 }
 
-async function saveCardsState(telegramId, level, correctCards, bombCards, isForcedLoss = false) {
+async function saveCardsState(telegramId, game, level, correctCards, bombCards, isForcedLoss = false) {
   await query(
     `
       INSERT INTO cards_state (telegram_id, level, is_forced_loss, correct_cards, bomb_cards, updated_at)
@@ -209,7 +284,7 @@ async function saveCardsState(telegramId, level, correctCards, bombCards, isForc
         bomb_cards = EXCLUDED.bomb_cards,
         updated_at = NOW()
     `,
-    [telegramId, level, isForcedLoss, JSON.stringify(correctCards), JSON.stringify(bombCards)]
+    [telegramId, level, isForcedLoss, JSON.stringify(encodeCardsArray(correctCards, game)), JSON.stringify(encodeCardsArray(bombCards, game))]
   );
 }
 
@@ -219,11 +294,14 @@ async function getCardsState(telegramId) {
     return null;
   }
 
+  const decoded = decodeCardsState(result.rows[0].correct_cards, result.rows[0].bomb_cards);
+
   return {
     level: Number(result.rows[0].level),
     isForcedLoss: Boolean(result.rows[0].is_forced_loss),
-    correctCards: JSON.parse(result.rows[0].correct_cards),
-    bombCards: JSON.parse(result.rows[0].bomb_cards)
+    game: decoded.game,
+    correctCards: decoded.correctCards,
+    bombCards: decoded.bombCards
   };
 }
 
@@ -336,7 +414,7 @@ bot.command(['grant', 'revoke', 'check'], async (ctx) => {
   }
 
   if (command === '/grant') {
-    if (!['wheel', 'cards'].includes(gameRaw)) {
+    if (!['wheel', 'cards', 'vip_wheel', 'vip_cards'].includes(gameRaw)) {
       return;
     }
 
@@ -348,11 +426,21 @@ bot.command(['grant', 'revoke', 'check'], async (ctx) => {
     await setAccess(targetTelegramId, gameRaw, amount);
     await insertGameLog(ctx.from?.id, ctx.from?.username || null, 'admin', 'grant', `target=@${targetUsername} game=${gameRaw} tries=${amount}`);
     await ctx.reply(`Granted ${gameRaw} ${amount} to @${targetUsername}`);
+
+    try {
+      await bot.telegram.sendMessage(
+        targetTelegramId,
+        `You have been granted ${amount} attempts for ${GAME_LABELS[gameRaw] || gameRaw}.\nPress Play to start.`
+      );
+    } catch (err) {
+      console.error('Grant notification delivery failed:', err?.message || err);
+    }
+
     return;
   }
 
   if (command === '/revoke') {
-    if (!['wheel', 'cards'].includes(gameRaw)) {
+    if (!['wheel', 'cards', 'vip_wheel', 'vip_cards'].includes(gameRaw)) {
       return;
     }
 
@@ -365,7 +453,9 @@ bot.command(['grant', 'revoke', 'check'], async (ctx) => {
   if (command === '/check') {
     const wheel = await getAccess(targetTelegramId, 'wheel');
     const cards = await getAccess(targetTelegramId, 'cards');
-    await ctx.reply(`@${targetUsername}\nwheel: ${wheel}\ncards: ${cards}`);
+    const vipWheel = await getAccess(targetTelegramId, 'vip_wheel');
+    const vipCards = await getAccess(targetTelegramId, 'vip_cards');
+    await ctx.reply(`@${targetUsername}\nwheel: ${wheel}\ncards: ${cards}\nvip_wheel: ${vipWheel}\nvip_cards: ${vipCards}`);
   }
 });
 
@@ -380,19 +470,53 @@ bot.start(async (ctx) => {
     await resetCardsState(userId);
   }
 
-  await ctx.reply('Choose a game', getMainMenuKeyboard());
+  await ctx.reply('Welcome to Molly Games!', getStartKeyboard());
 });
 
-bot.action('wheel', async (ctx) => {
+bot.action('menu_games', async (ctx) => {
   await ctx.answerCbQuery();
-  await ctx.reply('Press Play and spin the Wheel of Fortune to win photos of Molly!', getWheelMenuKeyboard());
+  await ctx.reply('Choose a game', getGameMenuKeyboard());
+});
+
+bot.action('menu_rules', async (ctx) => {
+  await ctx.answerCbQuery();
+  await ctx.reply(
+    'To play any game, you must first complete payment on one of the supported platforms.\nAfter payment, an administrator will grant you access to the selected game.\n\nGames and pricing:\n\nWheel of Fortune – $5\nCards – $5\nVIP Wheel of Fortune – $50\nVIP Cards – $50\n\nEach game gives you a chance to win exclusive private content.\nSome rewards are common, while rare rewards depend on luck.',
+    getBackToStartKeyboard()
+  );
+});
+
+bot.action('menu_pay', async (ctx) => {
+  await ctx.answerCbQuery();
+  await ctx.reply(
+    'Write the name of the game you want to play and the number of attempts\nin a private message on one of these sites and send the corresponding amount.\nBasic games cost $5. VIP games cost $50.',
+    getPayKeyboard()
+  );
+});
+
+bot.action('game_wheel', async (ctx) => {
+  await ctx.answerCbQuery();
+  await ctx.reply('Press Play and spin the Wheel of Fortune to win photos of Molly!', getWheelMenuKeyboard(false));
+});
+
+bot.action('game_vip_wheel', async (ctx) => {
+  await ctx.answerCbQuery();
+  await ctx.reply('Press Play and spin the VIP Wheel of Fortune to win exclusive content of Molly!', getWheelMenuKeyboard(true));
 });
 
 bot.action('wheel_prizes', async (ctx) => {
   await ctx.answerCbQuery();
   await ctx.reply(
     'Prizes:\n\n⚪️ Stockings\n⚪️ Bare feet\n⚪️ Armpits\n🔵 Butt in panties\n🔵 Pussy in panties\n🟣 Boobs\n🟣 BJ\n🔴 Bare butt\n🟡 Pussy',
-    getBackKeyboard()
+    getBackToStartKeyboard()
+  );
+});
+
+bot.action('vip_wheel_prizes', async (ctx) => {
+  await ctx.answerCbQuery();
+  await ctx.reply(
+    'Prizes:\n\n⚪️ Tits pic\n⚪️ Nude Foot job video\n⚪️ Nude butt pic\n🔵 Full nude pic\n🔵 Bj video\n🟣 Pussy pic\n🟣 Dildo ride video\n🔴 Custom video\n🟡 Video call',
+    getBackToStartKeyboard()
   );
 });
 
@@ -405,7 +529,7 @@ bot.action('wheel_play', async (ctx) => {
 
   const userId = ctx.from?.id;
   if (!userId) {
-    await ctx.reply('Choose a game', getMainMenuKeyboard());
+    await ctx.reply('Choose a game', getGameMenuKeyboard());
     return;
   }
 
@@ -417,22 +541,14 @@ bot.action('wheel_play', async (ctx) => {
   const prize = getWeightedWheelPrize();
   const username = ctx.from?.username ? `@${ctx.from.username}` : 'unknown';
 
-  await ctx.reply(`Congratulations! You won ${prize}! I will send it in ur Dm!`, getBackKeyboard());
+  await ctx.reply(`Congratulations! You won ${prize}! I will send it in ur Dm!`, getBackToStartKeyboard());
   await insertGameLog(userId, ctx.from?.username || null, 'wheel', 'win', `prize=${prize}`);
   sendAdminLog(`🎰 Wheel win\n\nUser: ${username}\nPrize: ${prize}`).catch((err) => {
     console.error('Admin log delivery failed:', err?.message || err);
   });
 });
 
-bot.action('cards', async (ctx) => {
-  await ctx.answerCbQuery();
-  await ctx.reply(
-    'You need to undress Molly. Choose one of the cards, but be aware that one of them hides a bomb that resets your progress. With each correct card, you receive a reward in direct messages (a photo of Molly without a piece of clothing; the higher the level you reach, the less clothing she has on)',
-    getCardsMenuKeyboard()
-  );
-});
-
-bot.action('cards_start', async (ctx) => {
+bot.action('vip_wheel_play', async (ctx) => {
   await ctx.answerCbQuery();
   const normalizedUsername = await getNormalizedUsernameOrReply(ctx);
   if (!normalizedUsername) {
@@ -441,7 +557,50 @@ bot.action('cards_start', async (ctx) => {
 
   const userId = ctx.from?.id;
   if (!userId) {
-    await ctx.reply('Choose a game', getMainMenuKeyboard());
+    await ctx.reply('Choose a game', getGameMenuKeyboard());
+    return;
+  }
+
+  if (!(await consumeGameAccess(userId, 'vip_wheel'))) {
+    await ctx.reply('You need to pay first to play.');
+    return;
+  }
+
+  const prize = getWeightedVipWheelPrize();
+  const username = ctx.from?.username ? `@${ctx.from.username}` : 'unknown';
+
+  await ctx.reply(`Congratulations! You won ${prize}! I will send it in ur Dm!`, getBackToStartKeyboard());
+  await insertGameLog(userId, ctx.from?.username || null, 'vip_wheel', 'win', `prize=${prize}`);
+  sendAdminLog(`🎰 VIP Wheel win\n\nUser: ${username}\nPrize: ${prize}`).catch((err) => {
+    console.error('Admin log delivery failed:', err?.message || err);
+  });
+});
+
+bot.action('game_cards', async (ctx) => {
+  await ctx.answerCbQuery();
+  await ctx.reply(
+    'You need to undress Molly. Choose one of the cards, but be aware that one of them hides a bomb that resets your progress. With each correct card, you receive a reward in direct messages (a photo of Molly without a piece of clothing; the higher the level you reach, the less clothing she has on)',
+    getCardsMenuKeyboard(false)
+  );
+});
+
+bot.action('game_vip_cards', async (ctx) => {
+  await ctx.answerCbQuery();
+  await ctx.reply(
+    "You're starting an intimate experience with Molly.\nChoose the correct card to unlock the next exclusive video moment.\nBut be aware: one card contains a bomb that ends the game.",
+    getCardsMenuKeyboard(true)
+  );
+});
+
+async function startCardsGame(ctx, game) {
+  const normalizedUsername = await getNormalizedUsernameOrReply(ctx);
+  if (!normalizedUsername) {
+    return;
+  }
+
+  const userId = ctx.from?.id;
+  if (!userId) {
+    await ctx.reply('Choose a game', getGameMenuKeyboard());
     return;
   }
 
@@ -451,21 +610,31 @@ bot.action('cards_start', async (ctx) => {
     return;
   }
 
-  if (!(await consumeGameAccess(userId, 'cards'))) {
+  if (!(await consumeGameAccess(userId, game))) {
     await ctx.reply('You need to pay first to play.');
     return;
   }
 
   const layout = generateCardsLayout(1);
-  const created = await createCardsState(userId, 1, layout.correctCards, layout.bombCards, false);
+  const created = await createCardsState(userId, game, 1, layout.correctCards, layout.bombCards, false);
 
   if (!created) {
-    await restoreGameAccess(userId, 'cards');
+    await restoreGameAccess(userId, game);
     await ctx.reply('You already have an active game. Choose a card or press Back.');
     return;
   }
 
   await ctx.reply('Choose one of the cards', getCardPickKeyboard());
+}
+
+bot.action('cards_start', async (ctx) => {
+  await ctx.answerCbQuery();
+  await startCardsGame(ctx, 'cards');
+});
+
+bot.action('vip_cards_start', async (ctx) => {
+  await ctx.answerCbQuery();
+  await startCardsGame(ctx, 'vip_cards');
 });
 
 bot.action(['card_1', 'card_2', 'card_3'], async (ctx) => {
@@ -473,28 +642,31 @@ bot.action(['card_1', 'card_2', 'card_3'], async (ctx) => {
 
   const userId = ctx.from?.id;
   if (!userId) {
-    await ctx.reply('Choose a game', getMainMenuKeyboard());
+    await ctx.reply('Choose a game', getGameMenuKeyboard());
     return;
   }
 
   const state = await getCardsState(userId);
   if (!state) {
-    await ctx.reply('Game session expired. Returning to main menu.', getMainMenuKeyboard());
+    await ctx.reply('Game session expired. Returning to main menu.', getGameMenuKeyboard());
     return;
   }
 
   const selectedCard = Number(ctx.callbackQuery?.data?.split('_')[1]);
   const username = ctx.from?.username ? `@${ctx.from.username}` : 'unknown';
+  const isVipGame = state.game === 'vip_cards';
 
   if (state.isForcedLoss || state.bombCards.includes(selectedCard)) {
     const lostLevel = state.level;
     await resetCardsState(userId);
     await ctx.reply(
-      'Booom💥It looks like you chose the wrong card and lost. All the photos you win will be sent to you in direct messages!',
-      getBackKeyboard()
+      isVipGame
+        ? 'Booom💥 It looks like you chose the wrong card and lost.\nAll rewards you earned will still be sent to your direct messages.'
+        : 'Booom💥It looks like you chose the wrong card and lost. All the photos you win will be sent to you in direct messages!',
+      getBackToStartKeyboard()
     );
-    await insertGameLog(userId, ctx.from?.username || null, 'cards', 'bomb_loss', `level=${lostLevel} card=${selectedCard}`);
-    sendAdminLog(`💣 Cards bomb loss\n\nUser: ${username}\nLevel: ${lostLevel}\nCard: ${selectedCard}`).catch((err) => {
+    await insertGameLog(userId, ctx.from?.username || null, state.game, 'bomb_loss', `level=${lostLevel} card=${selectedCard}`);
+    sendAdminLog(`💣 ${isVipGame ? 'VIP Cards' : 'Cards'} bomb loss\n\nUser: ${username}\nLevel: ${lostLevel}\nCard: ${selectedCard}`).catch((err) => {
       console.error('Admin log delivery failed:', err?.message || err);
     });
     return;
@@ -502,23 +674,57 @@ bot.action(['card_1', 'card_2', 'card_3'], async (ctx) => {
 
   const currentLevel = state.level;
 
+  if (isVipGame) {
+    if (currentLevel >= 6) {
+      await resetCardsState(userId);
+      await ctx.reply(VIP_LEVEL_WIN_TEXTS[6], getBackToStartKeyboard());
+      await insertGameLog(userId, ctx.from?.username || null, state.game, 'final_win', `level=${currentLevel}`);
+      sendAdminLog(`🏆 VIP Cards final win\n\nUser: ${username}\nLevel: ${currentLevel}`).catch((err) => {
+        console.error('Admin log delivery failed:', err?.message || err);
+      });
+      return;
+    }
+
+    if (currentLevel === 5) {
+      await saveCardsState(userId, state.game, 6, [1, 2, 3], [], false);
+      await ctx.reply(VIP_LEVEL_WIN_TEXTS[5]);
+      await insertGameLog(userId, ctx.from?.username || null, state.game, 'level_success', `level=${currentLevel}`);
+      sendAdminLog(`🃏 VIP Card level win\n\nUser: ${username}\nLevel: ${currentLevel}`).catch((err) => {
+        console.error('Admin log delivery failed:', err?.message || err);
+      });
+      await ctx.reply('Choose one of the cards', getCardPickKeyboard());
+      return;
+    }
+
+    const nextLevel = currentLevel + 1;
+    const nextLayout = generateCardsLayout(nextLevel);
+    await saveCardsState(userId, state.game, nextLevel, nextLayout.correctCards, nextLayout.bombCards, false);
+    await ctx.reply(VIP_LEVEL_WIN_TEXTS[currentLevel]);
+    await insertGameLog(userId, ctx.from?.username || null, state.game, 'level_success', `level=${currentLevel}`);
+    sendAdminLog(`🃏 VIP Card level win\n\nUser: ${username}\nLevel: ${currentLevel}`).catch((err) => {
+      console.error('Admin log delivery failed:', err?.message || err);
+    });
+    await ctx.reply('Choose one of the cards', getCardPickKeyboard());
+    return;
+  }
+
   if (currentLevel >= 5) {
-    await saveCardsState(userId, currentLevel, [], [1, 2, 3], true);
+    await saveCardsState(userId, state.game, currentLevel, [], [1, 2, 3], true);
   } else {
     const nextLevel = currentLevel + 1;
     const nextLayout = generateCardsLayout(nextLevel);
-    await saveCardsState(userId, nextLevel, nextLayout.correctCards, nextLayout.bombCards, false);
+    await saveCardsState(userId, state.game, nextLevel, nextLayout.correctCards, nextLayout.bombCards, false);
   }
 
   await ctx.reply(LEVEL_WIN_TEXTS[currentLevel]);
-  await insertGameLog(userId, ctx.from?.username || null, 'cards', 'level_success', `level=${currentLevel}`);
+  await insertGameLog(userId, ctx.from?.username || null, state.game, 'level_success', `level=${currentLevel}`);
   sendAdminLog(`🃏 Card level win\n\nUser: ${username}\nLevel: ${currentLevel}`).catch((err) => {
     console.error('Admin log delivery failed:', err?.message || err);
   });
   await ctx.reply('Choose one of the cards', getCardPickKeyboard());
 });
 
-bot.action('back_main', async (ctx) => {
+bot.action('back_start', async (ctx) => {
   await ctx.answerCbQuery();
 
   const userId = ctx.from?.id;
@@ -526,7 +732,7 @@ bot.action('back_main', async (ctx) => {
     await resetCardsState(userId);
   }
 
-  await ctx.reply('Choose a game', getMainMenuKeyboard());
+  await ctx.reply('Welcome to Molly Games!', getStartKeyboard());
 });
 
 bot.catch((err, ctx) => {
