@@ -42,6 +42,28 @@ const GAME_LABELS = {
   vip_cards: 'VIP Cards'
 };
 
+const RULES_MESSAGE = `To play any game, you must first complete payment on one of the supported platforms.
+After payment, an administrator will grant you access to the selected game.
+
+Game descriptions:
+
+Wheel of Fortune 🎰
+Spin the wheel to win exclusive photos and short clips. Most rewards are common, but rare prizes can drop if luck is on your side.
+
+VIP Wheel of Fortune 🎰
+A high-stakes version of the wheel with premium rewards. Better prizes, higher risk, and ultra-rare exclusive content.
+
+Cards ♣️♥️♠️♦️
+Progress through levels by choosing the correct cards. Each successful step unlocks a new exclusive photo. One wrong choice ends the game.
+
+VIP Cards ♣️♥️♠️♦️
+An advanced version of the card game with premium video rewards. Each level reveals a more exclusive experience, but the risk increases.
+
+Pricing:
+
+Basic games – $5
+VIP games – $50`;
+
 const MEDIA = {
   MAIN_MENU_PHOTO: 'https://i.postimg.cc/zGq93zGy/IMG-2294-(2).jpg',
   GAME_MENU_PHOTO: 'https://i.postimg.cc/5tRGP8q6/IMG-2301.jpg',
@@ -496,10 +518,7 @@ bot.action('menu_games', async (ctx) => {
 
 bot.action('menu_rules', async (ctx) => {
   await ctx.answerCbQuery();
-  await ctx.reply(
-    'To play any game, you must first complete payment on one of the supported platforms.\nAfter payment, an administrator will grant you access to the selected game.\n\nGame descriptions:\n\nWheel of Fortune 🎰\nSpin the wheel to win exclusive photos and short clips. Most rewards are common, but rare prizes can drop if luck is on your side.\n\nVIP Wheel of Fortune 🎰\nA high-stakes version of the wheel with premium rewards. Better prizes, higher risk, and ultra-rare exclusive content.\n\nCards ♣️♥️♠️♦️\nProgress through levels by choosing the correct cards. Each successful step unlocks a new exclusive photo. One wrong choice ends the game.\n\nVIP Cards ♣️♥️♠️♦️\nAn advanced version of the card game with premium video rewards. Each level reveals a more exclusive experience, but the risk increases.\n\nPricing:\n\nBasic games – $5\nVIP games – $50',
-    getBackToStartKeyboard()
-  );
+  await ctx.reply(RULES_MESSAGE, getBackToStartKeyboard());
 });
 
 bot.action('menu_pay', async (ctx) => {
