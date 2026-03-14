@@ -295,39 +295,87 @@ async function restoreGameAccess(telegramId, game) {
   );
 }
 
-async function createCardsState(telegramId, game, level, correctCards, bombCards, isForcedLoss = false) {
+async function setTrialOverride(telegramId, game, triesLeft) {
+  const wheelTrials = game === 'wheel' ? triesLeft : 0;
+  const cardsTrials = game === 'cards' ? triesLeft : 0;
+
+  await query(
+    `
+      INSERT INTO trial_overrides (telegram_id, wheel_trials_left, cards_trials_left, updated_at)
+      VALUES ($1, $2, $3, NOW())
+      ON CONFLICT (telegram_id)
+      DO UPDATE SET
+        wheel_trials_left = CASE WHEN $4 = 'wheel' THEN EXCLUDED.wheel_trials_left ELSE trial_overrides.wheel_trials_left END,
+        cards_trials_left = CASE WHEN $4 = 'cards' THEN EXCLUDED.cards_trials_left ELSE trial_overrides.cards_trials_left END,
+        updated_at = NOW()
+    `,
+    [telegramId, wheelTrials, cardsTrials, game]
+  );
+}
+
+async function hasTrialOverride(telegramId, game) {
+  const column = game === 'wheel' ? 'wheel_trials_left' : game === 'cards' ? 'cards_trials_left' : null;
+  if (!column) {
+    return false;
+  }
+
+  const result = await query(`SELECT ${column} AS tries_left FROM trial_overrides WHERE telegram_id = $1`, [telegramId]);
+  return Number(result.rows[0]?.tries_left || 0) > 0;
+}
+
+async function consumeTrialOverride(telegramId, game) {
+  const column = game === 'wheel' ? 'wheel_trials_left' : game === 'cards' ? 'cards_trials_left' : null;
+  if (!column) {
+    return false;
+  }
+
   const result = await query(
     `
-      INSERT INTO cards_state (telegram_id, level, is_forced_loss, correct_cards, bomb_cards, updated_at)
-      VALUES ($1, $2, $3, $4, $5, NOW())
-      ON CONFLICT (telegram_id) DO NOTHING
-      RETURNING telegram_id
+      UPDATE trial_overrides
+      SET ${column} = GREATEST(${column} - 1, 0), updated_at = NOW()
+      WHERE telegram_id = $1 AND ${column} > 0
+      RETURNING ${column}
     `,
-    [telegramId, level, isForcedLoss, JSON.stringify(encodeCardsArray(correctCards, game)), JSON.stringify(encodeCardsArray(bombCards, game))]
+    [telegramId]
   );
 
   return result.rowCount === 1;
 }
 
-async function saveCardsState(telegramId, game, level, correctCards, bombCards, isForcedLoss = false) {
+async function createCardsState(telegramId, game, level, correctCards, bombCards, isForcedLoss = false, isTrialMode = false) {
+  const result = await query(
+    `
+      INSERT INTO cards_state (telegram_id, level, is_forced_loss, is_trial_mode, correct_cards, bomb_cards, updated_at)
+      VALUES ($1, $2, $3, $4, $5, $6, NOW())
+      ON CONFLICT (telegram_id) DO NOTHING
+      RETURNING telegram_id
+    `,
+    [telegramId, level, isForcedLoss, isTrialMode, JSON.stringify(encodeCardsArray(correctCards, game)), JSON.stringify(encodeCardsArray(bombCards, game))]
+  );
+
+  return result.rowCount === 1;
+}
+
+async function saveCardsState(telegramId, game, level, correctCards, bombCards, isForcedLoss = false, isTrialMode = false) {
   await query(
     `
-      INSERT INTO cards_state (telegram_id, level, is_forced_loss, correct_cards, bomb_cards, updated_at)
-      VALUES ($1, $2, $3, $4, $5, NOW())
+      INSERT INTO cards_state (telegram_id, level, is_forced_loss, is_trial_mode, correct_cards, bomb_cards, updated_at)
+      VALUES ($1, $2, $3, $4, $5, $6, NOW())
       ON CONFLICT (telegram_id)
       DO UPDATE SET
         level = EXCLUDED.level,
         is_forced_loss = EXCLUDED.is_forced_loss,
+        is_trial_mode = EXCLUDED.is_trial_mode,
         correct_cards = EXCLUDED.correct_cards,
         bomb_cards = EXCLUDED.bomb_cards,
         updated_at = NOW()
     `,
-    [telegramId, level, isForcedLoss, JSON.stringify(encodeCardsArray(correctCards, game)), JSON.stringify(encodeCardsArray(bombCards, game))]
+    [telegramId, level, isForcedLoss, isTrialMode, JSON.stringify(encodeCardsArray(correctCards, game)), JSON.stringify(encodeCardsArray(bombCards, game))]
   );
 }
 
 async function getCardsState(telegramId) {
-  const result = await query('SELECT level, is_forced_loss, correct_cards, bomb_cards FROM cards_state WHERE telegram_id = $1', [telegramId]);
+  const result = await query('SELECT level, is_forced_loss, is_trial_mode, correct_cards, bomb_cards FROM cards_state WHERE telegram_id = $1', [telegramId]);
   if (!result.rows[0]) {
     return null;
   }
@@ -337,6 +385,7 @@ async function getCardsState(telegramId) {
   return {
     level: Number(result.rows[0].level),
     isForcedLoss: Boolean(result.rows[0].is_forced_loss),
+    isTrialMode: Boolean(result.rows[0].is_trial_mode),
     game: decoded.game,
     correctCards: decoded.correctCards,
     bombCards: decoded.bombCards
@@ -427,7 +476,7 @@ bot.use(async (ctx, next) => {
   return next();
 });
 
-bot.command(['grant', 'revoke', 'check'], async (ctx) => {
+bot.command(['grant', 'revoke', 'check', 'trialwheel', 'trialcards'], async (ctx) => {
   const fromUsername = ctx.from?.username;
   if (!isAdminUsername(fromUsername)) {
     return;
@@ -448,6 +497,37 @@ bot.command(['grant', 'revoke', 'check'], async (ctx) => {
   const targetTelegramId = await getTelegramIdByUsername(targetUsername);
   if (!targetTelegramId) {
     await ctx.reply('User not found. The user must start the bot first.');
+    return;
+  }
+
+  if (command === '/trialwheel') {
+    await setTrialOverride(targetTelegramId, 'wheel', 1);
+    await insertGameLog(ctx.from?.id, ctx.from?.username || null, 'admin', 'trialwheel_grant', `target=@${targetUsername} game=wheel tries=1`);
+    await ctx.reply(`Granted trial wheel attempt to @${targetUsername}`);
+
+    try {
+      await bot.telegram.sendMessage(
+        targetTelegramId,
+        'You have been granted 1 free trial attempt for Wheel of Fortune.\nPress Play to start.'
+      );
+    } catch (err) {
+      console.error('Trial wheel notification delivery failed:', err?.message || err);
+    }
+
+    return;
+  }
+
+  if (command === '/trialcards') {
+    await setTrialOverride(targetTelegramId, 'cards', 1);
+    await insertGameLog(ctx.from?.id, ctx.from?.username || null, 'admin', 'trialcards_grant', `target=@${targetUsername} game=cards tries=1`);
+    await ctx.reply(`Granted trial cards attempt to @${targetUsername}`);
+
+    try {
+      await bot.telegram.sendMessage(targetTelegramId, 'You have been granted 1 free trial attempt for Cards.');
+    } catch (err) {
+      console.error('Trial cards notification delivery failed:', err?.message || err);
+    }
+
     return;
   }
 
@@ -568,17 +648,26 @@ bot.action('wheel_play', async (ctx) => {
     return;
   }
 
-  if (!(await consumeGameAccess(userId, 'wheel'))) {
+  let isTrialWheel = await hasTrialOverride(userId, 'wheel');
+
+  if (isTrialWheel) {
+    const consumedTrial = await consumeTrialOverride(userId, 'wheel');
+    if (!consumedTrial) {
+      isTrialWheel = false;
+    }
+  }
+
+  if (!isTrialWheel && !(await consumeGameAccess(userId, 'wheel'))) {
     await ctx.reply('You need to pay first to play.');
     return;
   }
 
-  const prize = getWeightedWheelPrize();
+  const prize = isTrialWheel ? 'Stockings' : getWeightedWheelPrize();
   const username = ctx.from?.username ? `@${ctx.from.username}` : 'unknown';
 
   await replyWithMenuPhoto(ctx, MEDIA.WIN_PHOTO, `Congratulations! You won ${prize}! I will send it in ur Dm!`, getBackToStartKeyboard());
-  await insertGameLog(userId, ctx.from?.username || null, 'wheel', 'win', `prize=${prize}`);
-  sendAdminLog(`🎰 Wheel win\n\nUser: ${username}\nPrize: ${prize}`).catch((err) => {
+  await insertGameLog(userId, ctx.from?.username || null, 'wheel', isTrialWheel ? 'trial_win' : 'win', `prize=${prize}`);
+  sendAdminLog(`🎰 ${isTrialWheel ? 'Trial Wheel win' : 'Wheel win'}\n\nUser: ${username}\nPrize: ${prize}`).catch((err) => {
     console.error('Admin log delivery failed:', err?.message || err);
   });
 });
@@ -649,17 +738,37 @@ async function startCardsGame(ctx, game) {
     return;
   }
 
-  if (!(await consumeGameAccess(userId, game))) {
+  let isTrialCards = false;
+  if (game === 'cards') {
+    isTrialCards = await hasTrialOverride(userId, 'cards');
+    if (isTrialCards) {
+      const consumedTrial = await consumeTrialOverride(userId, 'cards');
+      if (!consumedTrial) {
+        isTrialCards = false;
+      }
+    }
+  }
+
+  if (!isTrialCards && !(await consumeGameAccess(userId, game))) {
     await ctx.reply('You need to pay first to play.');
     return;
   }
 
   const layout = generateCardsLayout(1);
-  const created = await createCardsState(userId, game, 1, layout.correctCards, layout.bombCards, false);
+  const created = await createCardsState(userId, game, 1, layout.correctCards, layout.bombCards, false, isTrialCards);
 
   if (!created) {
-    await restoreGameAccess(userId, game);
+    if (!isTrialCards) {
+      await restoreGameAccess(userId, game);
+    } else {
+      await setTrialOverride(userId, 'cards', 1);
+    }
     await ctx.reply('You already have an active game. Choose a card or press Back.');
+    return;
+  }
+
+  if (isTrialCards) {
+    await ctx.reply('Tutorial/Demo mode: win level 1, then level 2 will always be a bomb.', getCardPickKeyboard());
     return;
   }
 
@@ -706,8 +815,8 @@ bot.action(['card_1', 'card_2', 'card_3'], async (ctx) => {
         : 'Booom💥It looks like you chose the wrong card and lost. All the photos you win will be sent to you in direct messages!',
       getBackToStartKeyboard()
     );
-    await insertGameLog(userId, ctx.from?.username || null, state.game, 'bomb_loss', `level=${lostLevel} card=${selectedCard}`);
-    sendAdminLog(`💣 ${isVipGame ? 'VIP Cards' : 'Cards'} bomb loss\n\nUser: ${username}\nLevel: ${lostLevel}\nCard: ${selectedCard}`).catch((err) => {
+    await insertGameLog(userId, ctx.from?.username || null, state.game, state.isTrialMode && !isVipGame ? 'trial_bomb_loss' : 'bomb_loss', `level=${lostLevel} card=${selectedCard}`);
+    sendAdminLog(`💣 ${state.isTrialMode && !isVipGame ? 'Trial Cards' : (isVipGame ? 'VIP Cards' : 'Cards')} bomb loss\n\nUser: ${username}\nLevel: ${lostLevel}\nCard: ${selectedCard}`).catch((err) => {
       console.error('Admin log delivery failed:', err?.message || err);
     });
     return;
@@ -749,17 +858,34 @@ bot.action(['card_1', 'card_2', 'card_3'], async (ctx) => {
     return;
   }
 
-  if (currentLevel >= 5) {
-    await saveCardsState(userId, state.game, currentLevel, [], [1, 2, 3], true);
+  if (state.isTrialMode) {
+    if (currentLevel === 1) {
+      await saveCardsState(userId, state.game, 2, [], [1, 2, 3], true, true);
+    } else {
+      await saveCardsState(userId, state.game, currentLevel, [], [1, 2, 3], true, true);
+    }
+  } else if (currentLevel >= 5) {
+    await saveCardsState(userId, state.game, currentLevel, [], [1, 2, 3], true, false);
   } else {
     const nextLevel = currentLevel + 1;
     const nextLayout = generateCardsLayout(nextLevel);
-    await saveCardsState(userId, state.game, nextLevel, nextLayout.correctCards, nextLayout.bombCards, false);
+    await saveCardsState(userId, state.game, nextLevel, nextLayout.correctCards, nextLayout.bombCards, false, false);
   }
 
-  await replyWithMenuPhoto(ctx, MEDIA.WIN_PHOTO, LEVEL_WIN_TEXTS[currentLevel]);
-  await insertGameLog(userId, ctx.from?.username || null, state.game, 'level_success', `level=${currentLevel}`);
-  sendAdminLog(`🃏 Card level win\n\nUser: ${username}\nLevel: ${currentLevel}`).catch((err) => {
+  await replyWithMenuPhoto(
+    ctx,
+    MEDIA.WIN_PHOTO,
+    state.isTrialMode && currentLevel === 1
+      ? `${LEVEL_WIN_TEXTS[currentLevel]}
+
+Tutorial/Demo mode: level 2 is a guaranteed bomb.`
+      : LEVEL_WIN_TEXTS[currentLevel]
+  );
+  await insertGameLog(userId, ctx.from?.username || null, state.game, state.isTrialMode ? 'trial_level_success' : 'level_success', `level=${currentLevel}`);
+  sendAdminLog(`🃏 ${state.isTrialMode ? 'Trial Cards' : 'Card'} level win
+
+User: ${username}
+Level: ${currentLevel}`).catch((err) => {
     console.error('Admin log delivery failed:', err?.message || err);
   });
   await ctx.reply('Choose one of the cards', getCardPickKeyboard());
