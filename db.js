@@ -65,6 +65,30 @@ async function initDb() {
       created_at TIMESTAMP DEFAULT NOW()
     )
   `);
+
+  await query(`
+    CREATE TABLE IF NOT EXISTS trial_overrides (
+      telegram_id BIGINT PRIMARY KEY,
+      wheel_trials_left INTEGER NOT NULL DEFAULT 0,
+      cards_trials_left INTEGER NOT NULL DEFAULT 0,
+      updated_at TIMESTAMP DEFAULT NOW()
+    )
+  `);
+
+  await query(`
+    ALTER TABLE trial_overrides
+    ADD COLUMN IF NOT EXISTS wheel_trials_left INTEGER NOT NULL DEFAULT 0
+  `);
+
+  await query(`
+    ALTER TABLE trial_overrides
+    ADD COLUMN IF NOT EXISTS cards_trials_left INTEGER NOT NULL DEFAULT 0
+  `);
+
+  await query(`
+    ALTER TABLE cards_state
+    ADD COLUMN IF NOT EXISTS is_trial_mode BOOLEAN NOT NULL DEFAULT FALSE
+  `);
 }
 
 async function closeDb() {
