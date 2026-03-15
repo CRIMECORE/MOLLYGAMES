@@ -37,6 +37,7 @@ const VIP_LEVEL_WIN_TEXTS = {
 
 const GAME_LABELS = {
   wheel: 'Wheel of Fortune',
+  femdom_wheel: 'Femdom Wheel',
   cards: 'Cards',
   vip_wheel: 'VIP Wheel of Fortune',
   vip_cards: 'VIP Cards'
@@ -49,6 +50,9 @@ Game descriptions:
 
 Wheel of Fortune 🎰
 Spin the wheel to win exclusive photos and short clips. Most rewards are common, but rare prizes can drop if luck is on your side.
+
+Femdom Wheel 🎰
+Spin the wheel to win femdom-themed rewards and tasks.
 
 VIP Wheel of Fortune 🎰
 A high-stakes version of the wheel with premium rewards. Better prizes, higher risk, and ultra-rare exclusive content.
@@ -91,6 +95,7 @@ function getStartKeyboard() {
 function getGameMenuKeyboard() {
   return Markup.inlineKeyboard([
     [Markup.button.callback('Wheel of Fortune 🎰', 'game_wheel')],
+    [Markup.button.callback('Femdom Wheel 🎰', 'game_femdom_wheel')],
     [Markup.button.callback('Cards ♣️♥️♠️♦️', 'game_cards')],
     [Markup.button.callback('VIP Wheel of Fortune 🎰', 'game_vip_wheel')],
     [Markup.button.callback('VIP Cards ♣️♥️♠️♦️', 'game_vip_cards')],
@@ -98,10 +103,13 @@ function getGameMenuKeyboard() {
   ]);
 }
 
-function getWheelMenuKeyboard(isVip = false) {
+function getWheelMenuKeyboard(mode = 'wheel') {
+  const playAction = mode === 'vip_wheel' ? 'vip_wheel_play' : mode === 'femdom_wheel' ? 'femdom_wheel_play' : 'wheel_play';
+  const prizesAction = mode === 'vip_wheel' ? 'vip_wheel_prizes' : mode === 'femdom_wheel' ? 'femdom_wheel_prizes' : 'wheel_prizes';
+
   return Markup.inlineKeyboard([
-    [Markup.button.callback('Play 🔥', isVip ? 'vip_wheel_play' : 'wheel_play')],
-    [Markup.button.callback('Prizes 🎁', isVip ? 'vip_wheel_prizes' : 'wheel_prizes')],
+    [Markup.button.callback('Play 🔥', playAction)],
+    [Markup.button.callback('Prizes 🎁', prizesAction)],
     [Markup.button.callback('Back 🔙', 'menu_games')]
   ]);
 }
@@ -171,6 +179,29 @@ function getWeightedVipWheelPrize() {
   }
 
   return 'Custom video';
+}
+
+function getWeightedFemdomWheelPrize() {
+  const totalWeight = 105;
+  const roll = Math.random() * totalWeight;
+
+  if (roll < 45) {
+    return pickRandom(['Stocking pic', 'feet pic', '5$ tip to queen', '1 task']);
+  }
+
+  if (roll < 85) {
+    return pickRandom(['Start to jerk off', 'Stop to jerk off', 'Stand on ur knees pic']);
+  }
+
+  if (roll < 100) {
+    return pickRandom(['1 hard task', '3 hard tasks', 'Ass pic']);
+  }
+
+  if (roll < 105) {
+    return pickRandom(['Extreme task', 'cum']);
+  }
+
+  return 'Pussy pic';
 }
 
 function generateCardsLayout(level) {
@@ -532,7 +563,7 @@ bot.command(['grant', 'revoke', 'check', 'trialwheel', 'trialcards'], async (ctx
   }
 
   if (command === '/grant') {
-    if (!['wheel', 'cards', 'vip_wheel', 'vip_cards'].includes(gameRaw)) {
+    if (!['wheel', 'femdom_wheel', 'cards', 'vip_wheel', 'vip_cards'].includes(gameRaw)) {
       return;
     }
 
@@ -546,6 +577,11 @@ bot.command(['grant', 'revoke', 'check', 'trialwheel', 'trialcards'], async (ctx
     await ctx.reply(`Granted ${gameRaw} ${amount} to @${targetUsername}`);
 
     try {
+      if (gameRaw === 'femdom_wheel') {
+        await bot.telegram.sendMessage(targetTelegramId, `You have been granted ${amount} attempts for Femdom Wheel.\nPress Play to start.`);
+        return;
+      }
+
       await bot.telegram.sendMessage(
         targetTelegramId,
         `You have been granted ${amount} attempts for ${gameRaw.startsWith('vip_') ? `VIP ${String(GAME_LABELS[gameRaw] || gameRaw).replace(/^VIP\s+/i, '')}` : GAME_LABELS[gameRaw] || gameRaw}.`
@@ -558,7 +594,7 @@ bot.command(['grant', 'revoke', 'check', 'trialwheel', 'trialcards'], async (ctx
   }
 
   if (command === '/revoke') {
-    if (!['wheel', 'cards', 'vip_wheel', 'vip_cards'].includes(gameRaw)) {
+    if (!['wheel', 'femdom_wheel', 'cards', 'vip_wheel', 'vip_cards'].includes(gameRaw)) {
       return;
     }
 
@@ -570,10 +606,11 @@ bot.command(['grant', 'revoke', 'check', 'trialwheel', 'trialcards'], async (ctx
 
   if (command === '/check') {
     const wheel = await getAccess(targetTelegramId, 'wheel');
+    const femdomWheel = await getAccess(targetTelegramId, 'femdom_wheel');
     const cards = await getAccess(targetTelegramId, 'cards');
     const vipWheel = await getAccess(targetTelegramId, 'vip_wheel');
     const vipCards = await getAccess(targetTelegramId, 'vip_cards');
-    await ctx.reply(`@${targetUsername}\nWheel: ${wheel}\nCards: ${cards}\nVIP Wheel: ${vipWheel}\nVIP Cards: ${vipCards}`);
+    await ctx.reply(`@${targetUsername}\nWheel: ${wheel}\nFemdom Wheel: ${femdomWheel}\nCards: ${cards}\nVIP Wheel: ${vipWheel}\nVIP Cards: ${vipCards}`);
   }
 });
 
@@ -611,12 +648,17 @@ bot.action('menu_pay', async (ctx) => {
 
 bot.action('game_wheel', async (ctx) => {
   await ctx.answerCbQuery();
-  await replyWithMenuPhoto(ctx, MEDIA.WHEEL_MENU_PHOTO, 'Press Play and spin the Wheel of Fortune to win photos of Molly!', getWheelMenuKeyboard(false));
+  await replyWithMenuPhoto(ctx, MEDIA.WHEEL_MENU_PHOTO, 'Press Play and spin the Wheel of Fortune to win photos of Molly!', getWheelMenuKeyboard('wheel'));
+});
+
+bot.action('game_femdom_wheel', async (ctx) => {
+  await ctx.answerCbQuery();
+  await replyWithMenuPhoto(ctx, MEDIA.WHEEL_MENU_PHOTO, 'Press Play and spin the Femdom Wheel to win femdom rewards!', getWheelMenuKeyboard('femdom_wheel'));
 });
 
 bot.action('game_vip_wheel', async (ctx) => {
   await ctx.answerCbQuery();
-  await replyWithMenuPhoto(ctx, MEDIA.WHEEL_MENU_PHOTO, 'Press Play and spin the VIP Wheel of Fortune to win exclusive content of Molly!', getWheelMenuKeyboard(true));
+  await replyWithMenuPhoto(ctx, MEDIA.WHEEL_MENU_PHOTO, 'Press Play and spin the VIP Wheel of Fortune to win exclusive content of Molly!', getWheelMenuKeyboard('vip_wheel'));
 });
 
 bot.action('wheel_prizes', async (ctx) => {
@@ -631,6 +673,14 @@ bot.action('vip_wheel_prizes', async (ctx) => {
   await ctx.answerCbQuery();
   await ctx.reply(
     'Prizes:\n\n⚪️ Tits pic\n⚪️ Nude Foot job video\n⚪️ Nude butt pic\n🔵 Full nude pic\n🔵 Bj video\n🟣 Pussy pic\n🟣 Dildo ride video\n🔴 Custom video\n🟡 Video call',
+    getBackToStartKeyboard()
+  );
+});
+
+bot.action('femdom_wheel_prizes', async (ctx) => {
+  await ctx.answerCbQuery();
+  await ctx.reply(
+    'Prizes:\n\n⚪️ Stocking pic\n⚪️ feet pic\n⚪️ 5$ tip to queen\n⚪️ 1 task\n🔵 Start to jerk off\n🔵 Stop to jerk off\n🔵 Stand on ur knees pic\n🟣 1 hard task\n🟣 3 hard tasks\n🟣 Ass pic\n🔴 Extreme task\n🔴 cum\n🟡 Pussy pic',
     getBackToStartKeyboard()
   );
 });
@@ -696,6 +746,34 @@ bot.action('vip_wheel_play', async (ctx) => {
   await replyWithMenuPhoto(ctx, MEDIA.WIN_PHOTO, `Congratulations! You won ${prize}! I will send it in ur Dm!`, getBackToStartKeyboard());
   await insertGameLog(userId, ctx.from?.username || null, 'vip_wheel', 'win', `prize=${prize}`);
   sendAdminLog(`🎰 VIP Wheel win\n\nUser: ${username}\nPrize: ${prize}`).catch((err) => {
+    console.error('Admin log delivery failed:', err?.message || err);
+  });
+});
+
+bot.action('femdom_wheel_play', async (ctx) => {
+  await ctx.answerCbQuery();
+  const normalizedUsername = await getNormalizedUsernameOrReply(ctx);
+  if (!normalizedUsername) {
+    return;
+  }
+
+  const userId = ctx.from?.id;
+  if (!userId) {
+    await replyWithMenuPhoto(ctx, MEDIA.GAME_MENU_PHOTO, 'Choose a game', getGameMenuKeyboard());
+    return;
+  }
+
+  if (!(await consumeGameAccess(userId, 'femdom_wheel'))) {
+    await ctx.reply('You need to pay first to play.');
+    return;
+  }
+
+  const prize = getWeightedFemdomWheelPrize();
+  const username = ctx.from?.username ? `@${ctx.from.username}` : 'unknown';
+
+  await replyWithMenuPhoto(ctx, MEDIA.WIN_PHOTO, `Congratulations! You won ${prize}! I will send it in ur Dm!`, getBackToStartKeyboard());
+  await insertGameLog(userId, ctx.from?.username || null, 'femdom_wheel', 'win', `prize=${prize}`);
+  sendAdminLog(`🎰 Femdom Wheel win\n\nUser: ${username}\nPrize: ${prize}`).catch((err) => {
     console.error('Admin log delivery failed:', err?.message || err);
   });
 });
