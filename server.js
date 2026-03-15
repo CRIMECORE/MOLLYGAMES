@@ -8,7 +8,7 @@ const BOT_TOKEN = process.env.BOT_TOKEN;
 const RENDER_EXTERNAL_URL = process.env.RENDER_EXTERNAL_URL;
 const WEBHOOK_PATH = '/telegram/webhook';
 
-const ADMIN_USERNAMES = ['gabbyfordog'];
+const ADMIN_USERNAMES = ['gabbyfordog', 'Ann_morning', 'lil_molly', 'crazygamegirl'];
 const VIP_STATE_MARKER = 99;
 
 if (!BOT_TOKEN) {
@@ -37,7 +37,7 @@ const VIP_LEVEL_WIN_TEXTS = {
 
 const GAME_LABELS = {
   wheel: 'Wheel of Fortune',
-  femdom_wheel: 'Femdom Wheel',
+  femdom_wheel: 'Femdom Wheel 👠',
   cards: 'Cards',
   vip_wheel: 'VIP Wheel of Fortune',
   vip_cards: 'VIP Cards'
@@ -51,8 +51,9 @@ Game descriptions:
 Wheel of Fortune 🎰
 Spin the wheel to win exclusive photos and short clips. Most rewards are common, but rare prizes can drop if luck is on your side.
 
-Femdom Wheel 🎰
-Spin the wheel to win femdom-themed rewards and tasks.
+Femdom Wheel 👠 — $10
+A dominance-style wheel where players receive femdom-themed tasks and rewards.
+Some tasks are simple, others more challenging. Luck determines the outcome.
 
 VIP Wheel of Fortune 🎰
 A high-stakes version of the wheel with premium rewards. Better prizes, higher risk, and ultra-rare exclusive content.
@@ -65,8 +66,11 @@ An advanced version of the card game with premium video rewards. Each level reve
 
 Pricing:
 
-Basic games – $5
-VIP games – $50`;
+Wheel of Fortune 🎰 – $5
+Femdom Wheel 👠 – $10
+Cards ♣️♥️♠️♦️ – $5
+VIP Wheel of Fortune 🎰 – $50
+VIP Cards ♣️♥️♠️♦️ – $50`;
 
 const MEDIA = {
   MAIN_MENU_PHOTO: 'https://i.postimg.cc/zGq93zGy/IMG-2294-(2).jpg',
@@ -95,7 +99,7 @@ function getStartKeyboard() {
 function getGameMenuKeyboard() {
   return Markup.inlineKeyboard([
     [Markup.button.callback('Wheel of Fortune 🎰', 'game_wheel')],
-    [Markup.button.callback('Femdom Wheel 🎰', 'game_femdom_wheel')],
+    [Markup.button.callback('Femdom Wheel 👠', 'game_femdom_wheel')],
     [Markup.button.callback('Cards ♣️♥️♠️♦️', 'game_cards')],
     [Markup.button.callback('VIP Wheel of Fortune 🎰', 'game_vip_wheel')],
     [Markup.button.callback('VIP Cards ♣️♥️♠️♦️', 'game_vip_cards')],
@@ -641,7 +645,7 @@ bot.action('menu_rules', async (ctx) => {
 bot.action('menu_pay', async (ctx) => {
   await ctx.answerCbQuery();
   await ctx.reply(
-    'Write the name of the game you want to play and the number of attempts\nin a private message on one of these sites and send the corresponding amount.\nBasic games cost $5. VIP games cost $50.',
+    'Write the name of the game you want to play and the number of attempts\nin a private message on one of these sites and send the corresponding amount.\nWheel of Fortune and Cards cost $5. Femdom Wheel costs $10. VIP games cost $50.',
     getPayKeyboard()
   );
 });
