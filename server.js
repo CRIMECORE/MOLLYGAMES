@@ -8,7 +8,7 @@ const BOT_TOKEN = process.env.BOT_TOKEN;
 const RENDER_EXTERNAL_URL = process.env.RENDER_EXTERNAL_URL;
 const WEBHOOK_PATH = '/telegram/webhook';
 
-const ADMIN_USERNAMES = ['gabbyfordog', 'Ann_morning', 'lil_molly', 'crazygamegirl'];
+const ADMIN_USERNAMES = ['gabbyfordog', 'Ann_morning', 'lil_molly', 'crazygamegirl', 'nuiiitmoore'];
 const VIP_STATE_MARKER = 99;
 
 if (!BOT_TOKEN) {
