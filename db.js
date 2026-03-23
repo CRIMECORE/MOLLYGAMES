@@ -1,6 +1,7 @@
 const { Pool } = require('pg');
 
 const DATABASE_URL = process.env.DATABASE_URL;
+const ENABLE_GAME_LOGS = String(process.env.ENABLE_GAME_LOGS || '').toLowerCase() === 'true';
 
 if (!DATABASE_URL) {
   throw new Error('DATABASE_URL is required');
@@ -56,17 +57,19 @@ async function initDb() {
     )
   `);
 
-  await query(`
-    CREATE TABLE IF NOT EXISTS game_logs (
-      id SERIAL PRIMARY KEY,
-      telegram_id BIGINT,
-      username TEXT,
-      game TEXT NOT NULL,
-      event_type TEXT NOT NULL,
-      details TEXT,
-      created_at TIMESTAMP DEFAULT NOW()
-    )
-  `);
+  if (ENABLE_GAME_LOGS) {
+    await query(`
+      CREATE TABLE IF NOT EXISTS game_logs (
+        id SERIAL PRIMARY KEY,
+        telegram_id BIGINT,
+        username TEXT,
+        game TEXT NOT NULL,
+        event_type TEXT NOT NULL,
+        details TEXT,
+        created_at TIMESTAMP DEFAULT NOW()
+      )
+    `);
+  }
 
   await query(`
     CREATE TABLE IF NOT EXISTS trial_overrides (
