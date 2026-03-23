@@ -6,9 +6,15 @@ if (!DATABASE_URL) {
   throw new Error('DATABASE_URL is required');
 }
 
+const isLocal = DATABASE_URL.includes('localhost') || DATABASE_URL.includes('127.0.0.1');
+
 const pool = new Pool({
   connectionString: DATABASE_URL,
-  ssl: DATABASE_URL.includes('localhost') || DATABASE_URL.includes('127.0.0.1') ? false : { rejectUnauthorized: false }
+  ssl: isLocal ? false : { rejectUnauthorized: false }
+});
+
+pool.on('error', (err) => {
+  console.error('Unexpected PostgreSQL pool error:', err?.message || err);
 });
 
 async function query(text, params = []) {
@@ -43,15 +49,11 @@ async function initDb() {
       telegram_id BIGINT UNIQUE NOT NULL,
       level INTEGER NOT NULL,
       is_forced_loss BOOLEAN NOT NULL DEFAULT FALSE,
+      is_trial_mode BOOLEAN NOT NULL DEFAULT FALSE,
       correct_cards TEXT NOT NULL,
       bomb_cards TEXT NOT NULL,
       updated_at TIMESTAMP DEFAULT NOW()
     )
-  `);
-
-  await query(`
-    ALTER TABLE cards_state
-    ADD COLUMN IF NOT EXISTS is_forced_loss BOOLEAN NOT NULL DEFAULT FALSE
   `);
 
   await query(`
@@ -76,18 +78,8 @@ async function initDb() {
   `);
 
   await query(`
-    ALTER TABLE trial_overrides
-    ADD COLUMN IF NOT EXISTS wheel_trials_left INTEGER NOT NULL DEFAULT 0
-  `);
-
-  await query(`
-    ALTER TABLE trial_overrides
-    ADD COLUMN IF NOT EXISTS cards_trials_left INTEGER NOT NULL DEFAULT 0
-  `);
-
-  await query(`
-    ALTER TABLE cards_state
-    ADD COLUMN IF NOT EXISTS is_trial_mode BOOLEAN NOT NULL DEFAULT FALSE
+    CREATE INDEX IF NOT EXISTS idx_users_username_lower
+    ON users (LOWER(username))
   `);
 }
 

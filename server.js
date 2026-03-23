@@ -1024,14 +1024,24 @@ app.use((err, _req, res, _next) => {
   res.status(500).send('internal_error');
 });
 
-async function startServer() {
-  try {
-    await query('SELECT 1');
-    await initDb();
-  } catch (err) {
-    console.error('Database startup failed:', err?.message || err);
-    process.exit(1);
+async function waitForDatabaseReady() {
+  const retryDelayMs = Number(process.env.DB_CONNECT_RETRY_MS) || 5000;
+
+  while (true) {
+    try {
+      await query('SELECT 1');
+      await initDb();
+      console.log('Database connection is ready');
+      return;
+    } catch (err) {
+      console.error(`Database startup failed. Retrying in ${retryDelayMs}ms:`, err?.message || err);
+      await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+    }
   }
+}
+
+async function startServer() {
+  await waitForDatabaseReady();
 
   const server = app.listen(PORT, () => {
     console.log(`HTTP server listening on ${PORT}`);
