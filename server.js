@@ -9,8 +9,9 @@ const RENDER_EXTERNAL_URL = process.env.RENDER_EXTERNAL_URL;
 const ENABLE_GAME_LOGS = String(process.env.ENABLE_GAME_LOGS || '').toLowerCase() === 'true';
 const WEBHOOK_PATH = '/telegram/webhook';
 
-const ADMIN_USERNAMES = ['gabbyfordog', 'Ann_morning', 'lil_molly', 'crazygamegirl', 'nuiiitmoore'];
+const ADMIN_USERNAMES = ['gabbyfordog', 'Ann_morning', 'lil_molly', 'crazygamegirl', 'augpoppy'];
 const VIP_STATE_MARKER = 99;
+const MYSTERY_WHEEL_TICKETS_GAME = 'mystery_wheel_tickets';
 
 if (!BOT_TOKEN) {
   throw new Error('BOT_TOKEN is required');
@@ -41,7 +42,8 @@ const GAME_LABELS = {
   femdom_wheel: 'Femdom Wheel 👠',
   cards: 'Cards',
   vip_wheel: 'VIP Wheel of Fortune',
-  vip_cards: 'VIP Cards'
+  vip_cards: 'VIP Cards',
+  mystery_wheel: '??? Wheel of Fortune 🟡'
 };
 
 const RULES_MESSAGE = `To play any game, you must first complete payment on one of the supported platforms.
@@ -104,13 +106,14 @@ function getGameMenuKeyboard() {
     [Markup.button.callback('Cards ♣️♥️♠️♦️', 'game_cards')],
     [Markup.button.callback('VIP Wheel of Fortune 🎰', 'game_vip_wheel')],
     [Markup.button.callback('VIP Cards ♣️♥️♠️♦️', 'game_vip_cards')],
+    [Markup.button.callback('??? Wheel of Fortune 🟡', 'game_mystery_wheel')],
     [Markup.button.callback('Back 🔙', 'back_start')]
   ]);
 }
 
 function getWheelMenuKeyboard(mode = 'wheel') {
-  const playAction = mode === 'vip_wheel' ? 'vip_wheel_play' : mode === 'femdom_wheel' ? 'femdom_wheel_play' : 'wheel_play';
-  const prizesAction = mode === 'vip_wheel' ? 'vip_wheel_prizes' : mode === 'femdom_wheel' ? 'femdom_wheel_prizes' : 'wheel_prizes';
+  const playAction = mode === 'vip_wheel' ? 'vip_wheel_play' : mode === 'femdom_wheel' ? 'femdom_wheel_play' : mode === 'mystery_wheel' ? 'mystery_wheel_play' : 'wheel_play';
+  const prizesAction = mode === 'vip_wheel' ? 'vip_wheel_prizes' : mode === 'femdom_wheel' ? 'femdom_wheel_prizes' : mode === 'mystery_wheel' ? 'mystery_wheel_prizes' : 'wheel_prizes';
 
   return Markup.inlineKeyboard([
     [Markup.button.callback('Play 🔥', playAction)],
@@ -154,59 +157,70 @@ function getWeightedWheelPrize() {
   const roll = Math.random();
 
   if (roll < 0.5) {
-    return pickRandom(['Stockings', 'Bare feet', 'Armpits']);
+    return { prize: pickRandom(['Stockings', 'Bare feet', 'Armpits']), isGoldenTicket: false };
   }
 
-  if (roll < 0.95) {
-    return pickRandom(['Butt in panties', 'Pussy in panties']);
+  if (roll < 0.9) {
+    return { prize: pickRandom(['Butt in panties', 'Pussy in panties']), isGoldenTicket: false };
   }
 
-  if (roll < 0.999) {
-    return pickRandom(['Boobs', 'BJ']);
+  if (roll < 0.985) {
+    return { prize: pickRandom(['Boobs', 'BJ']), isGoldenTicket: false };
   }
 
-  return 'Bare butt';
+  if (roll < 0.9999) {
+    return { prize: 'Full nude', isGoldenTicket: false };
+  }
+
+  return { prize: '???', isGoldenTicket: true };
 }
 
 function getWeightedVipWheelPrize() {
   const roll = Math.random();
 
   if (roll < 0.5) {
-    return pickRandom(['Tits pic', 'Nude Foot job video', 'Nude butt pic']);
+    return { prize: pickRandom(['Tits pic', 'Nude Foot job video', 'Nude butt pic']), isGoldenTicket: false };
   }
 
-  if (roll < 0.96) {
-    return pickRandom(['Full nude pic', 'Bj video']);
+  if (roll < 0.9) {
+    return { prize: pickRandom(['Full nude pic', 'Bj video']), isGoldenTicket: false };
   }
 
-  if (roll < 0.999) {
-    return pickRandom(['Pussy pic', 'Dildo ride video']);
+  if (roll < 0.985) {
+    return { prize: pickRandom(['Pussy pic', 'Dildo ride video']), isGoldenTicket: false };
   }
 
-  return 'Custom video';
+  if (roll < 0.9999) {
+    return { prize: 'Custom video', isGoldenTicket: false };
+  }
+
+  return { prize: '???', isGoldenTicket: true };
 }
 
 function getWeightedFemdomWheelPrize() {
-  const totalWeight = 105;
-  const roll = Math.random() * totalWeight;
+  const roll = Math.random();
 
-  if (roll < 45) {
-    return pickRandom(['Stocking pic', 'feet pic', '5$ tip to queen', '1 task']);
+  if (roll < 0.5) {
+    return { prize: pickRandom(['Stocking pic', 'feet pic', '5$ tip to queen', '1 task']), isGoldenTicket: false };
   }
 
-  if (roll < 85) {
-    return pickRandom(['Start to jerk off', 'Stop to jerk off', 'Stand on ur knees pic']);
+  if (roll < 0.85) {
+    return { prize: pickRandom(['Start to jerk off', 'Stop to jerk off', 'Stand on ur knees pic']), isGoldenTicket: false };
   }
 
-  if (roll < 100) {
-    return pickRandom(['1 hard task', '3 hard tasks', 'Ass pic']);
+  if (roll < 0.96) {
+    return { prize: pickRandom(['1 hard task', '3 hard tasks', 'Ass pic']), isGoldenTicket: false };
   }
 
-  if (roll < 105) {
-    return pickRandom(['Extreme task', 'cum']);
+  if (roll < 0.9999) {
+    return { prize: pickRandom(['Extreme task', 'cum']), isGoldenTicket: false };
   }
 
-  return 'Pussy pic';
+  return { prize: '???', isGoldenTicket: true };
+}
+
+function getMysteryWheelPrize() {
+  return pickRandom(['Nude videocall', 'Long sexting', 'GF experience', 'Long videocall']);
 }
 
 function generateCardsLayout(level) {
@@ -349,6 +363,28 @@ async function setTrialOverride(telegramId, game, triesLeft) {
   );
 }
 
+async function grantStartTrialsIfEligible(telegramId, usernameRaw, isNewUser) {
+  if (!telegramId || !isNewUser) {
+    return false;
+  }
+
+  const username = normalizeUsername(usernameRaw);
+  if (!username) {
+    return false;
+  }
+
+  await query(
+    `
+      INSERT INTO trial_overrides (telegram_id, wheel_trials_left, cards_trials_left, updated_at)
+      VALUES ($1, 1, 1, NOW())
+      ON CONFLICT (telegram_id) DO NOTHING
+    `,
+    [telegramId]
+  );
+
+  return true;
+}
+
 async function hasTrialOverride(telegramId, game) {
   const column = game === 'wheel' ? 'wheel_trials_left' : game === 'cards' ? 'cards_trials_left' : null;
   if (!column) {
@@ -373,6 +409,36 @@ async function consumeTrialOverride(telegramId, game) {
       RETURNING ${column}
     `,
     [telegramId]
+  );
+
+  return result.rowCount === 1;
+}
+
+async function addMysteryWheelTicket(telegramId, amount = 1) {
+  await query(
+    `
+      INSERT INTO user_access (telegram_id, game, tries_left, updated_at)
+      VALUES ($1, $2, $3, NOW())
+      ON CONFLICT (telegram_id, game)
+      DO UPDATE SET tries_left = user_access.tries_left + EXCLUDED.tries_left, updated_at = NOW()
+    `,
+    [telegramId, MYSTERY_WHEEL_TICKETS_GAME, amount]
+  );
+}
+
+async function getMysteryWheelTickets(telegramId) {
+  return getAccess(telegramId, MYSTERY_WHEEL_TICKETS_GAME);
+}
+
+async function consumeMysteryWheelTickets(telegramId, amount = 3) {
+  const result = await query(
+    `
+      UPDATE user_access
+      SET tries_left = tries_left - $2, updated_at = NOW()
+      WHERE telegram_id = $1 AND game = $3 AND tries_left >= $2
+      RETURNING tries_left
+    `,
+    [telegramId, amount, MYSTERY_WHEEL_TICKETS_GAME]
   );
 
   return result.rowCount === 1;
@@ -508,9 +574,18 @@ function startRenderSelfPing() {
 
 bot.use(async (ctx, next) => {
   try {
+    const userId = ctx.from?.id;
+    if (userId) {
+      const beforeResult = await query('SELECT 1 FROM users WHERE telegram_id = $1 LIMIT 1', [userId]);
+      ctx.state.isNewUser = beforeResult.rowCount === 0;
+    } else {
+      ctx.state.isNewUser = false;
+    }
+
     await upsertUser(ctx.from);
   } catch (err) {
     console.error('Failed to upsert user:', err?.message || err);
+    ctx.state.isNewUser = false;
   }
 
   return next();
@@ -632,6 +707,7 @@ bot.start(async (ctx) => {
   const userId = ctx.from?.id;
   if (userId) {
     await resetCardsState(userId);
+    await grantStartTrialsIfEligible(userId, ctx.from?.username, Boolean(ctx.state?.isNewUser));
   }
 
   await replyWithMenuPhoto(ctx, MEDIA.MAIN_MENU_PHOTO, 'Welcome to Molly Games!', getStartKeyboard());
@@ -670,10 +746,15 @@ bot.action('game_vip_wheel', async (ctx) => {
   await replyWithMenuPhoto(ctx, MEDIA.WHEEL_MENU_PHOTO, 'Press Play and spin the VIP Wheel of Fortune to win exclusive content of Molly!', getWheelMenuKeyboard('vip_wheel'));
 });
 
+bot.action('game_mystery_wheel', async (ctx) => {
+  await ctx.answerCbQuery();
+  await replyWithMenuPhoto(ctx, MEDIA.WHEEL_MENU_PHOTO, 'Press Play to spin ??? Wheel of Fortune 🟡. You need 3 tickets for each spin.', getWheelMenuKeyboard('mystery_wheel'));
+});
+
 bot.action('wheel_prizes', async (ctx) => {
   await ctx.answerCbQuery();
   await ctx.reply(
-    'Prizes:\n\n⚪️ Stockings\n⚪️ Bare feet\n⚪️ Armpits\n🔵 Butt in panties\n🔵 Pussy in panties\n🟣 Boobs\n🟣 BJ\n🔴 Bare butt\n🟡 Pussy',
+    'Prizes:\n\n⚪️ Stockings\n⚪️ Bare feet\n⚪️ Armpits\n🔵 Butt in panties\n🔵 Pussy in panties\n🟣 Boobs\n🟣 BJ\n🔴 Full nude\n🟡 ???',
     getBackToStartKeyboard()
   );
 });
@@ -681,7 +762,7 @@ bot.action('wheel_prizes', async (ctx) => {
 bot.action('vip_wheel_prizes', async (ctx) => {
   await ctx.answerCbQuery();
   await ctx.reply(
-    'Prizes:\n\n⚪️ Tits pic\n⚪️ Nude Foot job video\n⚪️ Nude butt pic\n🔵 Full nude pic\n🔵 Bj video\n🟣 Pussy pic\n🟣 Dildo ride video\n🔴 Custom video\n🟡 Video call',
+    'Prizes:\n\n⚪️ Tits pic\n⚪️ Nude Foot job video\n⚪️ Nude butt pic\n🔵 Full nude pic\n🔵 Bj video\n🟣 Pussy pic\n🟣 Dildo ride video\n🔴 Custom video\n🟡 ???',
     getBackToStartKeyboard()
   );
 });
@@ -689,7 +770,15 @@ bot.action('vip_wheel_prizes', async (ctx) => {
 bot.action('femdom_wheel_prizes', async (ctx) => {
   await ctx.answerCbQuery();
   await ctx.reply(
-    'Prizes:\n\n⚪️ Stocking pic\n⚪️ feet pic\n⚪️ 5$ tip to queen\n⚪️ 1 task\n🔵 Start to jerk off\n🔵 Stop to jerk off\n🔵 Stand on ur knees pic\n🟣 1 hard task\n🟣 3 hard tasks\n🟣 Ass pic\n🔴 Extreme task\n🔴 cum\n🟡 Pussy pic',
+    'Prizes:\n\n⚪️ Stocking pic\n⚪️ feet pic\n⚪️ 5$ tip to queen\n⚪️ 1 task\n🔵 Start to jerk off\n🔵 Stop to jerk off\n🔵 Stand on ur knees pic\n🟣 1 hard task\n🟣 3 hard tasks\n🟣 Ass pic\n🔴 Extreme task\n🔴 cum\n🟡 ???',
+    getBackToStartKeyboard()
+  );
+});
+
+bot.action('mystery_wheel_prizes', async (ctx) => {
+  await ctx.answerCbQuery();
+  await ctx.reply(
+    'Prizes:\n\n🟡 Nude videocall\n🟡 Long sexting\n🟡 GF experience\n🟡 Long videocall',
     getBackToStartKeyboard()
   );
 });
@@ -721,12 +810,19 @@ bot.action('wheel_play', async (ctx) => {
     return;
   }
 
-  const prize = isTrialWheel ? 'Stockings' : getWeightedWheelPrize();
+  const result = isTrialWheel ? { prize: 'Stockings', isGoldenTicket: false } : getWeightedWheelPrize();
+  const prize = result.prize;
   const username = ctx.from?.username ? `@${ctx.from.username}` : 'unknown';
 
-  await replyWithMenuPhoto(ctx, MEDIA.WIN_PHOTO, `Congratulations! You won ${prize}! I will send it in ur Dm!`, getBackToStartKeyboard());
+  if (result.isGoldenTicket && !isTrialWheel) {
+    await addMysteryWheelTicket(userId, 1);
+    await replyWithMenuPhoto(ctx, MEDIA.WIN_PHOTO, 'Congratulations! You won 1 ticket for ??? Wheel of Fortune 🟡.', getBackToStartKeyboard());
+  } else {
+    await replyWithMenuPhoto(ctx, MEDIA.WIN_PHOTO, `Congratulations! You won ${prize}! I will send it in ur Dm!`, getBackToStartKeyboard());
+  }
+
   await insertGameLog(userId, ctx.from?.username || null, 'wheel', isTrialWheel ? 'trial_win' : 'win', `prize=${prize}`);
-  sendAdminLog(`🎰 ${isTrialWheel ? 'Trial Wheel win' : 'Wheel win'}\n\nUser: ${username}\nPrize: ${prize}`).catch((err) => {
+  sendAdminLog(`🎰 ${isTrialWheel ? 'Trial Wheel win' : 'Wheel win'}\n\nUser: ${username}\nPrize: ${prize}${result.isGoldenTicket ? '\nBonus: +1 ??? ticket' : ''}`).catch((err) => {
     console.error('Admin log delivery failed:', err?.message || err);
   });
 });
@@ -749,12 +845,19 @@ bot.action('vip_wheel_play', async (ctx) => {
     return;
   }
 
-  const prize = getWeightedVipWheelPrize();
+  const result = getWeightedVipWheelPrize();
+  const prize = result.prize;
   const username = ctx.from?.username ? `@${ctx.from.username}` : 'unknown';
 
-  await replyWithMenuPhoto(ctx, MEDIA.WIN_PHOTO, `Congratulations! You won ${prize}! I will send it in ur Dm!`, getBackToStartKeyboard());
+  if (result.isGoldenTicket) {
+    await addMysteryWheelTicket(userId, 1);
+    await replyWithMenuPhoto(ctx, MEDIA.WIN_PHOTO, 'Congratulations! You won 1 ticket for ??? Wheel of Fortune 🟡.', getBackToStartKeyboard());
+  } else {
+    await replyWithMenuPhoto(ctx, MEDIA.WIN_PHOTO, `Congratulations! You won ${prize}! I will send it in ur Dm!`, getBackToStartKeyboard());
+  }
+
   await insertGameLog(userId, ctx.from?.username || null, 'vip_wheel', 'win', `prize=${prize}`);
-  sendAdminLog(`🎰 VIP Wheel win\n\nUser: ${username}\nPrize: ${prize}`).catch((err) => {
+  sendAdminLog(`🎰 VIP Wheel win\n\nUser: ${username}\nPrize: ${prize}${result.isGoldenTicket ? '\nBonus: +1 ??? ticket' : ''}`).catch((err) => {
     console.error('Admin log delivery failed:', err?.message || err);
   });
 });
@@ -777,12 +880,49 @@ bot.action('femdom_wheel_play', async (ctx) => {
     return;
   }
 
-  const prize = getWeightedFemdomWheelPrize();
+  const result = getWeightedFemdomWheelPrize();
+  const prize = result.prize;
+  const username = ctx.from?.username ? `@${ctx.from.username}` : 'unknown';
+
+  if (result.isGoldenTicket) {
+    await addMysteryWheelTicket(userId, 1);
+    await replyWithMenuPhoto(ctx, MEDIA.WIN_PHOTO, 'Congratulations! You won 1 ticket for ??? Wheel of Fortune 🟡.', getBackToStartKeyboard());
+  } else {
+    await replyWithMenuPhoto(ctx, MEDIA.WIN_PHOTO, `Congratulations! You won ${prize}! I will send it in ur Dm!`, getBackToStartKeyboard());
+  }
+
+  await insertGameLog(userId, ctx.from?.username || null, 'femdom_wheel', 'win', `prize=${prize}`);
+  sendAdminLog(`🎰 Femdom Wheel win\n\nUser: ${username}\nPrize: ${prize}${result.isGoldenTicket ? '\nBonus: +1 ??? ticket' : ''}`).catch((err) => {
+    console.error('Admin log delivery failed:', err?.message || err);
+  });
+});
+
+bot.action('mystery_wheel_play', async (ctx) => {
+  await ctx.answerCbQuery();
+  const normalizedUsername = await getNormalizedUsernameOrReply(ctx);
+  if (!normalizedUsername) {
+    return;
+  }
+
+  const userId = ctx.from?.id;
+  if (!userId) {
+    await replyWithMenuPhoto(ctx, MEDIA.GAME_MENU_PHOTO, 'Choose a game', getGameMenuKeyboard());
+    return;
+  }
+
+  const hasEnoughTickets = await consumeMysteryWheelTickets(userId, 3);
+  if (!hasEnoughTickets) {
+    const tickets = await getMysteryWheelTickets(userId);
+    await ctx.reply(`To play this game, you need 3 tickets.\nYour tickets: ${tickets}.`);
+    return;
+  }
+
+  const prize = getMysteryWheelPrize();
   const username = ctx.from?.username ? `@${ctx.from.username}` : 'unknown';
 
   await replyWithMenuPhoto(ctx, MEDIA.WIN_PHOTO, `Congratulations! You won ${prize}! I will send it in ur Dm!`, getBackToStartKeyboard());
-  await insertGameLog(userId, ctx.from?.username || null, 'femdom_wheel', 'win', `prize=${prize}`);
-  sendAdminLog(`🎰 Femdom Wheel win\n\nUser: ${username}\nPrize: ${prize}`).catch((err) => {
+  await insertGameLog(userId, ctx.from?.username || null, 'mystery_wheel', 'win', `prize=${prize} spent_tickets=3`);
+  sendAdminLog(`🟡 ??? Wheel win\n\nUser: ${username}\nPrize: ${prize}\nSpent tickets: 3`).catch((err) => {
     console.error('Admin log delivery failed:', err?.message || err);
   });
 });
