@@ -31,16 +31,6 @@ CREATE TABLE IF NOT EXISTS cards_state (
   updated_at TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW()
 );
 
-CREATE TABLE IF NOT EXISTS game_logs (
-  id SERIAL PRIMARY KEY,
-  telegram_id BIGINT,
-  username TEXT,
-  game TEXT NOT NULL,
-  event_type TEXT NOT NULL,
-  details TEXT,
-  created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW()
-);
-
 CREATE TABLE IF NOT EXISTS trial_overrides (
   telegram_id BIGINT PRIMARY KEY,
   wheel_trials_left INTEGER NOT NULL DEFAULT 0,

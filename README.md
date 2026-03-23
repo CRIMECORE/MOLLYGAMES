@@ -5,7 +5,7 @@
 ## Что делает бот
 - `/start` → открывает главное меню.
 - Есть игровые режимы: Wheel, Femdom Wheel, Cards, VIP Wheel, VIP Cards.
-- Доступ к играм, состояния карточной игры и игровые логи хранятся в PostgreSQL.
+- Доступ к играм и состояния карточной игры хранятся в PostgreSQL.
 - `GET /health` → `ok`.
 
 ## Переменные окружения
@@ -14,6 +14,7 @@
 - `PORT` (опционально, по умолчанию `3000`)
 - `RENDER_EXTERNAL_URL` (Render задает автоматически; если есть — включается webhook-режим)
 - `DB_CONNECT_RETRY_MS` (опционально, задержка между ретраями подключения к БД, по умолчанию `5000`)
+- `ENABLE_GAME_LOGS` (опционально, по умолчанию `false`; если `true`, бот создаёт таблицу `game_logs` и пишет в неё события)
 
 ### Важно для Supabase
 Для Render → Supabase используйте **Session Pooler** connection string (порт **5432**), а не direct connection.

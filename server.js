@@ -6,6 +6,7 @@ const { query, initDb, closeDb } = require('./db');
 const PORT = Number(process.env.PORT) || 3000;
 const BOT_TOKEN = process.env.BOT_TOKEN;
 const RENDER_EXTERNAL_URL = process.env.RENDER_EXTERNAL_URL;
+const ENABLE_GAME_LOGS = String(process.env.ENABLE_GAME_LOGS || '').toLowerCase() === 'true';
 const WEBHOOK_PATH = '/telegram/webhook';
 
 const ADMIN_USERNAMES = ['gabbyfordog', 'Ann_morning', 'lil_molly', 'crazygamegirl', 'nuiiitmoore'];
@@ -432,6 +433,10 @@ async function resetCardsState(telegramId) {
 }
 
 async function insertGameLog(telegramId, username, game, eventType, details) {
+  if (!ENABLE_GAME_LOGS) {
+    return;
+  }
+
   await query(
     'INSERT INTO game_logs (telegram_id, username, game, event_type, details) VALUES ($1, $2, $3, $4, $5)',
     [telegramId || null, username || null, game, eventType, details || null]
