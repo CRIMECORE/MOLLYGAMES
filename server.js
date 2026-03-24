@@ -784,6 +784,14 @@ bot.action('femdom_wheel_prizes', async (ctx) => {
 
 bot.action('mystery_wheel_prizes', async (ctx) => {
   await ctx.answerCbQuery();
+  const userId = ctx.from?.id;
+  const tickets = userId ? await getMysteryWheelTickets(userId) : 0;
+
+  if (tickets < 3) {
+    await ctx.reply('Access denied. You need at least 3 tickets to view ??? Wheel prizes.', getBackToStartKeyboard());
+    return;
+  }
+
   await ctx.reply(
     'Prizes:\n\n🟡 Nude videocall\n🟡 Long sexting\n🟡 GF experience\n🟡 Long videocall',
     getBackToStartKeyboard()
