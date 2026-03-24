@@ -748,7 +748,14 @@ bot.action('game_vip_wheel', async (ctx) => {
 
 bot.action('game_mystery_wheel', async (ctx) => {
   await ctx.answerCbQuery();
-  await replyWithMenuPhoto(ctx, MEDIA.WHEEL_MENU_PHOTO, 'Press Play to spin ??? Wheel of Fortune 🟡. You need 3 tickets for each spin.', getWheelMenuKeyboard('mystery_wheel'));
+  const userId = ctx.from?.id;
+  const tickets = userId ? await getMysteryWheelTickets(userId) : 0;
+  await replyWithMenuPhoto(
+    ctx,
+    MEDIA.WHEEL_MENU_PHOTO,
+    `Press Play to spin ??? Wheel of Fortune 🟡.\nTo play this game, you need 3 tickets.\nYour tickets: ${tickets}.`,
+    getWheelMenuKeyboard('mystery_wheel')
+  );
 });
 
 bot.action('wheel_prizes', async (ctx) => {
@@ -912,8 +919,7 @@ bot.action('mystery_wheel_play', async (ctx) => {
 
   const hasEnoughTickets = await consumeMysteryWheelTickets(userId, 3);
   if (!hasEnoughTickets) {
-    const tickets = await getMysteryWheelTickets(userId);
-    await ctx.reply(`To play this game, you need 3 tickets.\nYour tickets: ${tickets}.`);
+    await ctx.reply('Not enough tickets. Open ??? Wheel of Fortune 🟡 to check your balance.');
     return;
   }
 
