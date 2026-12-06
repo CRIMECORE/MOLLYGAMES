@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#100b18"><title>MollyGames Arcade</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#240c15"><title>MollyGames Arcade</title>
 <style>
 *{box-sizing:border-box} [hidden]{display:none!important}
 :root{color-scheme:dark;font-family:system-ui,sans-serif;color:#f7edf9;background:#100b18;--edge:#473354;--sub:#beadc8;--accent:#f8a0e9;--ink:#1c0e24}
@@ -15,23 +15,24 @@ main{max-width:680px;margin:auto}button{font:inherit;cursor:pointer;color:inheri
 .reel{display:flex;gap:9px;padding:12px 0;width:max-content;will-change:transform}.card{flex:0 0 102px;width:102px;height:112px;background:linear-gradient(150deg,#31223d,#1d1529);border:1px solid var(--rarity);border-bottom-width:4px;border-radius:10px;display:grid;align-content:center;justify-items:center;text-align:center;padding:6px;overflow-wrap:anywhere}.card .icon{font-size:1.65rem;color:var(--rarity);line-height:1.1}.card b{font-size:.70rem}.card small{font-size:.57rem;color:var(--rarity);text-transform:uppercase;letter-spacing:.08em}.card.won{background:#4b3256;box-shadow:inset 0 0 0 2px var(--rarity)}
 .cta{min-height:49px;width:100%;border:0;border-radius:11px;background:var(--accent);color:var(--ink);font-weight:900;text-align:center}.result{min-height:2.8rem;text-align:center;margin:10px 0 0;color:#f7e6f6;overflow-wrap:anywhere}.tierRow{padding:8px 0;border-bottom:1px solid #44344e;font-size:.8rem}.tierRow:last-child{border:0}.tierRow span{color:var(--rarity);font-weight:800}.tierRow p{margin:3px 0;color:var(--sub)}summary{cursor:pointer;font-weight:750;font-size:.9rem}.footer{font-size:.75rem;color:var(--sub);text-align:center;margin:15px 0 0}
 @media(max-width:350px){body{padding-inline:11px}.grid{gap:8px}.mode{padding:10px;min-height:141px}.tag{letter-spacing:.04em}}
-:root{color:#f0eced;background:#121113;--edge:#3b3639;--sub:#b9afb5;--accent:#ede7e9;--ink:#1b1619}
-body{background:#121113}.top{border-bottom:1px solid #3b3639}.brand{font-size:.83rem;letter-spacing:.14em;text-transform:uppercase;font-weight:760}.tag{border:0;padding:0;color:var(--sub)}
-.hero h1,.playhead h1{font-weight:690}.hero{padding-top:28px}.grid{display:grid;grid-template-columns:1fr;gap:0;overflow:hidden;border:1px solid #423d40;border-radius:11px;background:#191719}
-.mode,.mode.vip{isolation:auto;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-content:center;align-items:center;gap:10px;min-height:62px;padding:12px 15px;border:0;border-radius:0;box-shadow:none;background:none}.mode+.mode{border-top:1px solid #423d40}.mode:hover,.mode.vip:hover{background:#242024}.mode strong{font-size:1rem;font-weight:650;letter-spacing:0}.arrow{grid-column:3;color:var(--sub);font-size:1.35rem}.vipTag{color:#e2c18a;border:1px solid #65523a;border-radius:4px;padding:3px 5px;font-size:.65rem;letter-spacing:.08em}
-.ticket-line{display:flex;justify-content:space-between;color:var(--sub);font-size:.82rem;padding:13px 2px 0}.ticket-line strong{color:#e2c18a;font-weight:650}.box{border:0;border-top:1px solid #423d40;background:none;border-radius:0;padding:12px 0 0}.box p{margin-top:7px}
-#play[data-mode=vip]{--accent:#dec190;--ink:#21180e;--edge:#5e4c37}.back{border:0;padding:8px 0;background:none;color:var(--sub)}.viewport{background:#141315;border-radius:10px}.viewport:after{background:linear-gradient(90deg,#141315,transparent 24% 76%,#141315)}.pin{width:1px;box-shadow:none}
-.reel{position:relative;left:50%}.card{background:#211f22;border:1px solid #554e53;border-radius:8px}.card .icon,.card small{color:var(--sub)}.card.won{background:#2b272c;border-color:var(--rarity);box-shadow:inset 0 -2px 0 var(--rarity)}.card.won .icon,.card.won small{color:var(--rarity)}.cta{border-radius:8px}
+:root{color-scheme:dark;color:#fff1f1;background:#16090d;--edge:#59313b;--sub:#d6aeb6;--accent:#ffadb2;--ink:#290e14}
+html{background:#16090d}body{background:radial-gradient(ellipse at 48% -12%,#721b2d 0%,#40121d 37%,#240c15 64%,#16090d 90%)}
+.top{gap:10px;align-items:center}.brand{color:#fff2f1}.hero h1{margin:6px 0 11px}
+.grid{gap:12px}.mode{border-color:#a45c6b;background:radial-gradient(circle at 90% 2%,#8b3e50,#532432 53%,#391923);box-shadow:0 8px 24px #11060a8c}.mode.vip{border-color:#9b7352;background:radial-gradient(circle at 90% 2%,#815139,#4c2930 52%,#301b25)}
+.mode:hover{filter:brightness(1.08)}.mode .kicker,.mode small{color:#f0c0c7}.mode.vip .kicker,.mode.vip small{color:#f2d0ab}.coin{color:#ffb2bc;text-shadow:0 0 20px #ff7c98}.vip .coin{color:#ffd18e;text-shadow:0 0 20px #f5af70}
+.wallet{display:flex;align-items:center;gap:13px;white-space:nowrap;font-size:.79rem;font-weight:750;font-variant-numeric:tabular-nums}.ticket{display:inline-flex;align-items:center;gap:4px}.ticket svg{width:22px;height:17px;flex:none}.ticket.gold{color:#f2c679}.ticket.blue{color:#87c7ff}.ticket .value{color:#fff0f0}.ticket .cap{color:var(--sub);font-weight:580}
+.box{background:#331722;border-color:#5a333e}.log li{border-color:#5a333e}#play[data-mode=vip]{--accent:#ffd18f;--ink:#291608;--edge:#81553c}.back{background:#30151e}.viewport{background:#1c0e15}.viewport:after{background:linear-gradient(90deg,#1c0e15,transparent 24% 76%,#1c0e15)}.pin{box-shadow:0 0 10px var(--accent)}
+.reel{position:relative;left:50%}.card{background:linear-gradient(155deg,#421e2b,#241019);border:1px solid #70404c}.card .icon,.card small{color:var(--sub)}.card.won{background:#472331;border-color:var(--rarity);box-shadow:inset 0 -2px 0 var(--rarity)}.card.won .icon,.card.won small{color:var(--rarity)}
+@media(max-width:350px){.wallet{gap:8px}.ticket svg{width:19px}.brand{font-size:1.12rem}}
 </style></head>
 <body><main>
-<header class="top"><button class="brand" id="homeButton">MollyGames</button><span class="tag">Free preview · 18+</span></header>
+<header class="top"><button class="brand" id="homeButton">MollyGames</button><div class="wallet"><span class="ticket gold" title="Golden tickets" aria-label="Golden tickets"><svg viewBox="0 0 24 18" fill="none" aria-hidden="true" focusable="false"><path d="M3 2.5h18v4a2.5 2.5 0 0 0 0 5v4H3v-4a2.5 2.5 0 0 0 0-5z" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M16 5v1m0 2.5v1m0 2.5v1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="m9 5.6.9 2 2.2.2-1.7 1.4.5 2.1L9 10.2l-1.9 1.1.5-2.1-1.7-1.4 2.2-.2z" fill="currentColor"/></svg><span><span class="value" id="tickets">0</span><span class="cap">/3</span></span></span><span class="ticket blue" title="Game access tickets · preview counter" aria-label="Game access tickets, preview counter"><svg viewBox="0 0 24 18" fill="none" aria-hidden="true" focusable="false"><path d="M3 2.5h18v4a2.5 2.5 0 0 0 0 5v4H3v-4a2.5 2.5 0 0 0 0-5z" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M16 5v1m0 2.5v1m0 2.5v1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="m9 5.6.9 2 2.2.2-1.7 1.4.5 2.1L9 10.2l-1.9 1.1.5-2.1-1.7-1.4 2.2-.2z" fill="currentColor"/></svg><span><span class="value" id="accessTickets">0</span><span class="cap">/100</span></span></span></div></header>
 <section id="menu">
-<div class="hero"><h1>Arcade</h1><p class="sub">Choose a wheel.</p></div>
+<div class="hero"><div class="kicker">Arcade / Season 01</div><h1>Choose your wheel.</h1><p class="sub">Classic or VIP?</p></div>
 <div class="grid">
-<button class="mode" data-open="standard"><strong>Wheel of Fortune</strong><span class="arrow" aria-hidden="true">›</span></button>
-<button class="mode vip" data-open="vip"><strong>VIP Wheel</strong><span class="vipTag" aria-hidden="true">VIP</span><span class="arrow" aria-hidden="true">›</span></button>
+<button class="mode" data-open="standard"><span aria-hidden="true" class="coin">◉</span><span class="kicker">01 / Classic</span><strong>Wheel of Fortune</strong><small>Open regular wheel ›</small></button>
+<button class="mode vip" data-open="vip"><span aria-hidden="true" class="coin">✦</span><span class="kicker">02 / VIP</span><strong>VIP Wheel</strong><small>Open gold wheel ›</small></button>
 </div>
-<div class="ticket-line"><span>Golden tickets</span><strong><span id="tickets">0</span> / 3</strong></div>
 <details class="box"><summary>Recent spins</summary><p id="noHistory">Nothing opened yet.</p><ul id="log" class="log"></ul></details>
 </section>
 <section id="play" hidden>
@@ -41,7 +42,7 @@ body{background:#121113}.top{border-bottom:1px solid #3b3639}.brand{font-size:.8
 <button class="cta" id="spin">Spin</button><p class="result" id="result" role="status" aria-live="polite"></p>
 <details class="box" id="oddsBox"><summary>Prize list</summary><div id="odds"></div></details>
 </section>
-<p class="footer">No payments. No real prizes awarded.</p>
+<p class="footer">Free preview · 18+ · No payments or real prizes.</p>
 </main>
 <script id="molly-catalog" type="application/json">{"standard":[{"limit":5000,"names":["Stockings","Bare feet","Armpits"]},{"limit":9000,"names":["Butt in panties","Pussy in panties"]},{"limit":9850,"names":["Boobs","BJ"]},{"limit":9999,"names":["Full nude"]},{"limit":10000,"names":["Golden Ticket"]}],"vip":[{"limit":5000,"names":["Tits pic","Nude Foot job video","Nude butt pic"]},{"limit":9000,"names":["Full nude pic","Bj video"]},{"limit":9850,"names":["Pussy pic","Dildo ride video"]},{"limit":9999,"names":["Custom video"]},{"limit":10000,"names":["Golden Ticket"]}]}</script>
 <script>
