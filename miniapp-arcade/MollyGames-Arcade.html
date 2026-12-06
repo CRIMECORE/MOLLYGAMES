@@ -156,7 +156,7 @@ async function playSpin(){
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&reel.animate){
    const fx=reel.animate(
     [{transform:offset(4)},{transform:offset(target)}],
-    {duration:which==='vip'?6850:6450,easing:'cubic-bezier(.38,0,.18,1)',fill:'forwards'}
+    {duration:which==='vip'?8850:8450,easing:'cubic-bezier(.38,0,.18,1)',fill:'forwards'}
    );
    // Commit the same transform before clearing the animation.
    try{await fx.finished;}finally{center(target);fx.cancel();}
@@ -180,7 +180,7 @@ function showReward(r){
  if(!reward.open)reward.showModal();
 }
 $('rewardClose').addEventListener('click',()=>reward.close());
-$('rewardAgain').addEventListener('click',()=>{reward.close();void playSpin();});
+$('rewardAgain').addEventListener('click',()=>{reward.close();spin.focus({preventScroll:true});});
 
 function record(r){
  if(!save.history.some(x=>x.id===r.id)){save.history.unshift(r);save.history=save.history.slice(0,12);if(r.tier===4)save.tickets++;}
