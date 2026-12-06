@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#240c15"><title>MollyGames Arcade</title>
+<style>
+*{box-sizing:border-box} [hidden]{display:none!important}
+:root{color-scheme:dark;font-family:system-ui,sans-serif;color:#f7edf9;background:#100b18;--edge:#473354;--sub:#beadc8;--accent:#f8a0e9;--ink:#1c0e24}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#402044 0%,#190f23 45%,#100b18 72%);padding:22px 14px max(30px,env(safe-area-inset-bottom))}
+main{max-width:680px;margin:auto}button{font:inherit;cursor:pointer;color:inherit;text-align:inherit}button:focus-visible,summary:focus-visible{outline:2px solid #fff;outline-offset:3px}button:disabled{cursor:wait;opacity:.55}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0 15px}.brand{border:0;padding:0;background:none;font-weight:950;letter-spacing:-.045em;font-size:1.25rem}.tag,.kicker{font:750 .69rem system-ui;letter-spacing:.17em;text-transform:uppercase;color:#efb6ea}.tag{border:1px solid #6c4a70;border-radius:99px;padding:6px 8px;white-space:nowrap}
+.hero{padding:22px 0 18px}.hero h1,.playhead h1{font-size:clamp(2rem,9vw,4.3rem);line-height:.99;letter-spacing:-.07em;margin:8px 0 11px}.sub{color:var(--sub);line-height:1.45;margin:0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.mode{position:relative;isolation:isolate;overflow:hidden;min-height:164px;display:grid;justify-items:start;align-content:end;gap:5px;padding:14px;border:1px solid #915d9e;border-radius:18px;background:radial-gradient(circle at 90% 2%,#653967,#302038 52%,#201529);box-shadow:0 8px 24px #09060c88}.mode.vip{border-color:#806447;background:radial-gradient(circle at 92% 2%,#785239,#35252c 53%,#211725)}
+.mode strong{font-size:clamp(1.14rem,4vw,1.7rem);letter-spacing:-.045em}.mode small{color:#e1cbe1;font-size:.72rem}.coin{position:absolute;z-index:-1;top:6px;right:12px;font-size:3.5rem;opacity:.65;line-height:1;color:#f6aceb;text-shadow:0 0 19px #ec92ff}.vip .coin{color:#ffce7e;text-shadow:0 0 19px #ffb96f}
+.box{border:1px solid var(--edge);border-radius:15px;background:#21172b;margin-top:14px;padding:13px}.box h2{font-size:.94rem;margin:0 0 8px}.box p{margin:0;color:var(--sub);font-size:.83rem}.log{list-style:none;margin:0;padding:0}.log li{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #42334c;font-size:.82rem;overflow-wrap:anywhere}.log li:last-child{border-bottom:0}.log small{color:var(--sub);white-space:nowrap}
+.back{border:1px solid var(--edge);background:#1e1527;border-radius:9px;padding:8px 12px}.playhead{padding:17px 0 10px}.playhead h1{font-size:clamp(2rem,8vw,3.3rem)}#play[data-mode=vip]{--accent:#ffcf83;--ink:#291707;--edge:#73563c}#play .kicker{color:var(--accent)}
+.viewport{position:relative;isolation:isolate;overflow:hidden;border:1px solid var(--edge);border-radius:16px;background:#110c18;margin:15px 0 11px}.viewport:after{content:"";position:absolute;pointer-events:none;inset:0;background:linear-gradient(90deg,#100b17 0%,transparent 24% 76%,#100b17 100%)}.pin{position:absolute;z-index:2;left:50%;top:0;bottom:0;width:2px;background:var(--accent);box-shadow:0 0 12px var(--accent);transform:translateX(-50%);pointer-events:none}.pin:before,.pin:after{content:"";position:absolute;left:50%;transform:translateX(-50%);border:7px solid transparent}.pin:before{top:0;border-top-color:var(--accent)}.pin:after{bottom:0;border-bottom-color:var(--accent)}
+.reel{display:flex;gap:9px;padding:12px 0;width:max-content;will-change:transform}.card{flex:0 0 102px;width:102px;height:112px;background:linear-gradient(150deg,#31223d,#1d1529);border:1px solid var(--rarity);border-bottom-width:4px;border-radius:10px;display:grid;align-content:center;justify-items:center;text-align:center;padding:6px;overflow-wrap:anywhere}.card .icon{font-size:1.65rem;color:var(--rarity);line-height:1.1}.card b{font-size:.70rem}.card small{font-size:.57rem;color:var(--rarity);text-transform:uppercase;letter-spacing:.08em}.card.won{background:#4b3256;box-shadow:inset 0 0 0 2px var(--rarity)}
+.cta{min-height:49px;width:100%;border:0;border-radius:11px;background:var(--accent);color:var(--ink);font-weight:900;text-align:center}.result{min-height:2.8rem;text-align:center;margin:10px 0 0;color:#f7e6f6;overflow-wrap:anywhere}.tierRow{padding:8px 0;border-bottom:1px solid #44344e;font-size:.8rem}.tierRow:last-child{border:0}.tierRow span{color:var(--rarity);font-weight:800}.tierRow p{margin:3px 0;color:var(--sub)}summary{cursor:pointer;font-weight:750;font-size:.9rem}.footer{font-size:.75rem;color:var(--sub);text-align:center;margin:15px 0 0}
+@media(max-width:350px){body{padding-inline:11px}.grid{gap:8px}.mode{padding:10px;min-height:141px}.tag{letter-spacing:.04em}}
+:root{color-scheme:dark;color:#fff1f1;background:#16090d;--edge:#59313b;--sub:#d6aeb6;--accent:#ffadb2;--ink:#290e14}
+html{background:#16090d}body{background:radial-gradient(ellipse at 48% -12%,#721b2d 0%,#40121d 37%,#240c15 64%,#16090d 90%)}
+.top{gap:10px;align-items:center}.brand{color:#fff2f1}.hero h1{margin:6px 0 11px}
+.grid{gap:12px}.mode{border-color:#a45c6b;background:radial-gradient(circle at 90% 2%,#8b3e50,#532432 53%,#391923);box-shadow:0 8px 24px #11060a8c}.mode.vip{border-color:#9b7352;background:radial-gradient(circle at 90% 2%,#815139,#4c2930 52%,#301b25)}
+.mode:hover{filter:brightness(1.08)}.mode .kicker,.mode small{color:#f0c0c7}.mode.vip .kicker,.mode.vip small{color:#f2d0ab}.coin{color:#ffb2bc;text-shadow:0 0 20px #ff7c98}.vip .coin{color:#ffd18e;text-shadow:0 0 20px #f5af70}
+.wallet{display:flex;align-items:center;gap:13px;white-space:nowrap;font-size:.79rem;font-weight:750;font-variant-numeric:tabular-nums}.ticket{display:inline-flex;align-items:center;gap:4px}.ticket svg{width:22px;height:17px;flex:none}.ticket.gold{color:#f2c679}.ticket.blue{color:#87c7ff}.ticket .value{color:#fff0f0}.ticket .cap{color:var(--sub);font-weight:580}
+.box{background:#331722;border-color:#5a333e}.log li{border-color:#5a333e}#play[data-mode=vip]{--accent:#ffd18f;--ink:#291608;--edge:#81553c}.back{background:#30151e}.viewport{background:#1c0e15}.viewport:after{background:linear-gradient(90deg,#1c0e15,transparent 24% 76%,#1c0e15)}.pin{box-shadow:0 0 10px var(--accent)}
+.reel{position:relative;left:50%}.card{background:linear-gradient(155deg,#421e2b,#241019);border:1px solid #70404c}.card .icon,.card small{color:var(--sub)}.card.won{background:#472331;border-color:var(--rarity);box-shadow:inset 0 -2px 0 var(--rarity)}.card.won .icon,.card.won small{color:var(--rarity)}
+@media(max-width:350px){.wallet{gap:8px}.ticket svg{width:19px}.brand{font-size:1.12rem}}
+/* Dark card faces isolate rarity colors from the red arcade backdrop. */
+.arcadeHero{padding:30px 0 24px}.arcadeHero h1{margin:0;font-size:clamp(2.1rem,10vw,4.9rem);letter-spacing:-.071em;font-weight:930;line-height:.9;color:#fff4f0;text-shadow:0 2px 17px #fc8e842a}
+.arcadeHero h1 span{color:#ffcabc}
+.card,.prizeTile{background:#18141b;color:#fff7f7;border:1px solid var(--rarity);border-bottom-width:3px}
+.card{background:linear-gradient(155deg,color-mix(in srgb,var(--rarity) 22%,#161018),#17141a 70%);box-shadow:0 0 9px color-mix(in srgb,var(--rarity) 40%,transparent)}
+.card .icon{font-size:1.7rem;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--rarity) 58%,transparent))}
+.card small,.prizeTile small{color:var(--rarity);font-weight:820;opacity:1}
+.card.won{background:color-mix(in srgb,var(--rarity) 33%,#18121a);border-color:var(--rarity);box-shadow:0 0 14px color-mix(in srgb,var(--rarity) 58%,transparent)}
+.prizes{margin-top:14px;text-align:left}.prizesHead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 9px}
+.prizesHead h2{font-size:1rem;margin:0;font-weight:780}.prizesHead span{color:var(--sub);font-size:.72rem}
+.prizeGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0;padding:0;list-style:none}
+.prizeTile{display:grid;align-content:start;grid-template-rows:25px 1fr auto;gap:2px;min-height:89px;padding:7px 5px;text-align:center;border-radius:8px;overflow-wrap:anywhere}
+.prizeTile .icon{font-size:1.22rem;line-height:1.12}.prizeTile b{color:#fff0f4;font-size:.72rem;line-height:1.13}.prizeTile small{font-size:.58rem;text-transform:uppercase;letter-spacing:.04em}
+.prizeTile.found{box-shadow:inset 0 0 0 1px var(--rarity),0 0 8px color-mix(in srgb,var(--rarity) 65%,transparent)}
+.card[data-rarity="gold"],.prizeTile[data-rarity="gold"]{background:linear-gradient(145deg,#543509,#201606 75%);border-color:#ffd268}
+.card[data-rarity="gold"]{box-shadow:0 0 14px #ffc13a95,inset 0 0 10px #ffc13a35}
+.card[data-rarity="gold"].won{background:linear-gradient(150deg,#ffe7a4,#ffbf3b 52%,#d9850e);color:#241504;border-color:#fff4bf;box-shadow:0 0 23px #ffd45ce5,inset 0 0 0 1px #fff4bf}
+.card[data-rarity="gold"].won small{color:#382104}
+.viewport.gold-win{border-color:#ffd56a;box-shadow:0 0 16px #fbb63477}.viewport.gold-win .pin{background:#fff0a6;box-shadow:0 0 9px #ffd836}.viewport.gold-win .pin:before{border-top-color:#fff0a6}
+.result.gold-win{min-height:2.8rem;display:grid;place-items:center;border-radius:8px;background:linear-gradient(100deg,#ffd469,#fff0ab,#ecad39);color:#261805;font-weight:950;letter-spacing:.09em;text-transform:uppercase;box-shadow:0 0 14px #edaa4c75}
+@media(min-width:540px){.prizeGrid{gap:9px}.prizeTile{padding:9px 7px;min-height:92px}}
+.reward{--reward:#e0dbe4;position:fixed;max-width:calc(100% - 30px);width:min(410px,calc(100% - 30px));max-height:calc(100% - 30px);padding:20px 20px 17px;text-align:center;color:#fff4f6;border:1px solid var(--reward);border-radius:19px;background:#22111d;box-shadow:0 0 35px color-mix(in srgb,var(--reward) 38%,transparent);overflow:auto}
+.reward::backdrop{background:#10090eea}
+.rewardClose{position:absolute;z-index:2;right:8px;top:8px;background:#20111b;border:1px solid #76526a;border-radius:50%;width:33px;height:33px;text-align:center;font-size:1.3rem;line-height:1;padding:0}
+.rewardLabel{margin:4px 0 7px;color:#f0cfdc;font-weight:780;font-size:.73rem;letter-spacing:.18em;text-transform:uppercase}.rewardStage{isolation:isolate;position:relative;display:grid;place-items:center;min-height:147px;overflow:hidden;border-radius:14px;background:radial-gradient(circle,color-mix(in srgb,var(--reward) 23%,#251323),transparent 68%)}
+.rewardRays{position:absolute;inset:-50%;z-index:-1;background:repeating-conic-gradient(from 11deg,transparent 0deg 13deg,color-mix(in srgb,var(--reward) 45%,transparent) 13deg 23deg,transparent 23deg 37deg);mask-image:radial-gradient(ellipse,#000 0%,#000 14%,transparent 59%);opacity:.85}
+.rewardArt{display:grid;place-items:center;width:92px;height:92px;border:2px solid var(--reward);border-radius:20px;background:linear-gradient(145deg,color-mix(in srgb,var(--reward) 24%,#2b1724),#20111d);box-shadow:0 0 25px color-mix(in srgb,var(--reward) 64%,transparent);font-size:3rem;will-change:transform}
+.rewardTitle{font-size:clamp(1.28rem,5.7vw,1.92rem);line-height:1.12;margin:8px 0 4px;overflow-wrap:anywhere}.rewardTier{color:var(--reward);font-size:.74rem;letter-spacing:.11em;text-transform:uppercase;font-weight:850;margin:0 0 15px}.rewardAgain{background:var(--reward);color:#21111a}
+.reward[open] .rewardArt{animation:prize-pop 720ms cubic-bezier(.18,.77,.34,1) both}
+@keyframes prize-pop{0%{transform:scale(.47) rotate(-9deg);opacity:.15}44%{transform:scale(1.15) rotate(6deg);opacity:1}61%{transform:scale(1.06) rotate(-4deg)}78%{transform:scale(1.015) rotate(2deg)}100%{transform:scale(1) rotate(0deg);opacity:1}}
+@media(prefers-reduced-motion:reduce){.reward[open] .rewardArt{animation:none}}
+
+.mode.femdom{border-color:#996483;background:radial-gradient(circle at 90% 2%,#753d71,#49263e 52%,#291827)}
+.mode.cards{border-color:#628b83;background:radial-gradient(circle at 90% 2%,#386b60,#294346 52%,#17272b)}
+.femdom .coin{color:#f3a9e6;text-shadow:0 0 19px #dc8bdc}.cards .coin{color:#a6e7d3;text-shadow:0 0 19px #77d6b9}
+#play[data-mode=femdom]{--accent:#eeb1e9;--edge:#80506f;--ink:#2d1229}
+.cardsScreen{--accent:#a6e7d3;--ink:#102a23;--edge:#50796d}
+.cardsScreen .kicker{color:var(--accent)}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:13px 0 9px}
+.pick{min-height:110px;padding:7px 4px;border:1px solid #66ae9b;color:#cefaec;background:radial-gradient(circle at 50% 15%,#355d54,#1b2e2e 70%);border-radius:10px;text-align:center;display:grid;align-content:center;gap:4px}
+.pick:hover:not(:disabled){border-color:#d3ffef;background:#31514c}
+.pick:disabled{opacity:1;cursor:default}.pickMark{font-size:2rem;font-weight:850;line-height:1}.pickLabel{font-size:.68rem;letter-spacing:.04em;text-transform:uppercase}
+.pick.safe{border-color:#82d6bf}.pick.bomb{color:#ffd0d1;border-color:#ff8190;background:#4f2934}
+.pick.chosen{box-shadow:0 0 12px #acffee70}.pick.chosen.bomb{box-shadow:0 0 12px #ff819090}
+.cardsScreen .result{min-height:2.2rem}.cardsProgress{font-weight:720;color:#a6e7d3;font-size:.83rem;margin:10px 0 0}
+.cardReward{--reward:#a6e7d3;background:#162724}.cardReward .rewardTier{letter-spacing:.06em;line-height:1.35;text-transform:none}
+.cardReward .rewardStage{min-height:116px}.cardReward .rewardArt{width:76px;height:76px;font-size:2.45rem}.cardReward .rewardTitle{font-size:clamp(1.22rem,5vw,1.67rem)}
+.mode.vipCards{grid-column:1/-1;min-height:128px;border-color:#b18a5e;background:radial-gradient(circle at 92% 0%,#805637,#4d2930 50%,#2b1a24)}
+.vipCards .coin{color:#ffd691;text-shadow:0 0 19px #efae71}.vipCards .kicker,.vipCards small{color:#f1d5ac}
+.cardsScreen[data-variant=vip]{--accent:#ffd18f;--ink:#271607;--edge:#806649}
+.cardsScreen[data-variant=vip] .cardsProgress{color:#ffd18f}.cardsScreen[data-variant=vip] .pick:not(.bomb){border-color:#a47d4c;color:#ffe2a5;background:radial-gradient(circle at 50% 15%,#5f4833,#2f2226 72%)}
+.cardReward[data-variant=vip]{--reward:#ffd18f;background:#312019}
+.gameGroup+.gameGroup{margin-top:19px}.groupTitle{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:.69rem;letter-spacing:.17em;color:#f3bbc0;text-transform:uppercase}.groupTitle:after{content:"";height:1px;flex:1;background:#633b49}
+.mode.vipCards{grid-column:auto;min-height:164px}.mode.locked{border-color:#885e3e;background:radial-gradient(circle at 94% 3%,#6b4b2e,#432a2c 54%,#2f1d24)}.mode.locked .coin{color:#efc585;text-shadow:0 0 17px #ebb96a}.mode.locked .kicker,.mode.locked small{color:#edc997}
+.tutorial{--lesson:#ffadb2}.tutorial[data-theme=gold]{--lesson:#ffd18f}.tutorial[data-theme=purple]{--lesson:#efb3e9}.tutorial[data-theme=mint]{--lesson:#aeebd7}
+.tutorial .kicker{color:var(--lesson)}.lessonPanel{margin:12px 0;border:1px solid color-mix(in srgb,var(--lesson) 53%,#512735);border-radius:13px;overflow:hidden;background:#281723}
+.lessonArt{display:grid;place-items:center;min-height:137px;padding:8px 12px;color:var(--lesson);background:radial-gradient(ellipse,#5c334a,#261521 68%);border-bottom:1px solid #624457}
+.lessonArt svg{display:block;width:min(100%,360px);height:120px;overflow:visible}.lessonSteps{padding:5px 13px 7px;margin:0;list-style:none;counter-reset:step}
+.lessonSteps li{display:grid;grid-template-columns:27px minmax(0,1fr);align-items:start;padding:9px 0;line-height:1.33;gap:7px;border-bottom:1px solid #553748;font-size:.85rem}
+.lessonSteps li:last-child{border-bottom:0}.lessonSteps li:before{counter-increment:step;content:counter(step);width:22px;height:22px;display:grid;place-items:center;border:1px solid var(--lesson);color:var(--lesson);border-radius:50%;font-size:.71rem;font-weight:800}
+.tutorial .cta{background:var(--lesson);color:#271319}.goldGate{--reward:#ffd18f;background:#302019}.goldGate .rewardTier{letter-spacing:0;text-transform:none;line-height:1.4}
+@media(max-width:350px){.mode.vipCards{min-height:141px}}
+.gameCount{position:absolute;right:9px;bottom:8px;font-size:.69rem;font-weight:820;color:#bce0ff;background:#193047;padding:3px 6px;border-radius:5px;white-space:nowrap}
+.lessonBalance{margin:8px 0;color:#bce0ff;font-size:.83rem}.netStatus{min-height:1.15em;margin:6px 0;color:#ffd8db;font-size:.78rem;text-align:center}
+</style><!--TELEGRAM_SDK-->
+</head>
+<body><main>
+<header class="top"><button class="brand" id="homeButton">MollyGames</button><div class="wallet"><span class="ticket gold" title="Golden tickets" aria-label="Golden tickets"><svg viewBox="0 0 24 18" fill="none" aria-hidden="true" focusable="false"><path d="M3 2.5h18v4a2.5 2.5 0 0 0 0 5v4H3v-4a2.5 2.5 0 0 0 0-5z" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M16 5v1m0 2.5v1m0 2.5v1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="m9 5.6.9 2 2.2.2-1.7 1.4.5 2.1L9 10.2l-1.9 1.1.5-2.1-1.7-1.4 2.2-.2z" fill="currentColor"/></svg><span><span class="value" id="tickets">0</span><span class="cap">/3</span></span></span><span class="ticket blue" id="blueWallet" title="Game access tickets" aria-label="Game access tickets"><svg viewBox="0 0 24 18" fill="none" aria-hidden="true" focusable="false"><path d="M3 2.5h18v4a2.5 2.5 0 0 0 0 5v4H3v-4a2.5 2.5 0 0 0 0-5z" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M16 5v1m0 2.5v1m0 2.5v1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="m9 5.6.9 2 2.2.2-1.7 1.4.5 2.1L9 10.2l-1.9 1.1.5-2.1-1.7-1.4 2.2-.2z" fill="currentColor"/></svg><span><span class="value" id="accessTickets">0</span><span class="cap" id="accessTicketCap" hidden>/100</span></span></span></div></header>
+<section id="menu">
+<div class="hero arcadeHero"><h1>MOLLY <span>GAMES</span></h1></div>
+<section class="gameGroup" aria-labelledby="wheelsGroup"><h2 class="groupTitle" id="wheelsGroup">Wheels</h2><div class="grid">
+<button class="mode" data-open="standard"><span aria-hidden="true" class="coin">◉</span><span class="kicker">01 / Classic</span><strong>Wheel of Fortune</strong><small>Open regular wheel ›</small></button>
+<button class="mode vip" data-open="vip"><span aria-hidden="true" class="coin">✦</span><span class="kicker">02 / VIP</span><strong>VIP Wheel</strong><small>Open gold wheel ›</small></button>
+<button class="mode femdom" data-open="femdom"><span aria-hidden="true" class="coin">👠</span><span class="kicker">03 / CHALLENGES</span><strong>Femdom Wheel</strong><small>Open challenge wheel ›</small></button>
+<button class="mode locked" data-open="golden"><span aria-hidden="true" class="coin">🎟️</span><span class="kicker">04 / LOCKED</span><strong>Golden Wheel</strong><small>Requires 3 Golden Tickets ›</small></button>
+</div></section><section class="gameGroup" aria-labelledby="cardsGroup"><h2 class="groupTitle" id="cardsGroup">Cards</h2><div class="grid">
+<button class="mode cards" data-open="cards"><span aria-hidden="true" class="coin">♠</span><span class="kicker">05 / SURVIVAL</span><strong>Bomb Cards</strong><small>Play the card game ›</small></button>
+<button class="mode vipCards" data-open="vip_cards"><span aria-hidden="true" class="coin">♛</span><span class="kicker">06 / VIP SURVIVAL</span><strong>VIP Cards</strong><small>Six levels. No safe finale. ›</small></button>
+</div></section>
+<details class="box"><summary>Recent spins</summary><p id="noHistory">Nothing opened yet.</p><ul id="log" class="log"></ul></details>
+</section>
+<section class="tutorial" id="tutorial" hidden aria-labelledby="lessonHeading">
+ <button type="button" class="back" id="lessonBack">‹ Arcade</button>
+ <div class="playhead"><div class="kicker" id="lessonTag"></div><h1 id="lessonHeading"></h1><p class="sub" id="lessonSubtitle"></p></div>
+ <div class="lessonPanel">
+  <div class="lessonArt" aria-hidden="true">
+   <svg id="lessonWheelArt" viewBox="0 0 300 116" fill="none"><rect x="5" y="18" width="290" height="78" rx="13" fill="#211321" stroke="currentColor" stroke-opacity=".48"/>
+    <rect x="24" y="30" width="69" height="54" rx="8" fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-opacity=".55"/><path d="M58 46l11 11-11 11-11-11z" stroke="currentColor" stroke-width="2"/>
+    <rect x="115" y="27" width="70" height="60" rx="8" fill="currentColor" fill-opacity=".24" stroke="currentColor" stroke-width="2"/><path d="M150 42l4 10 11 1-8 7 2 10-9-5-9 5 2-10-8-7 11-1z" fill="currentColor"/>
+    <rect x="207" y="30" width="69" height="54" rx="8" fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-opacity=".55"/><circle cx="242" cy="57" r="10" stroke="currentColor" stroke-width="2"/>
+    <path d="M143 11h14l-7 12zM143 104h14l-7-12z" fill="currentColor"/>
+   </svg>
+   <svg id="lessonCardsArt" viewBox="0 0 300 116" fill="none" hidden>
+    <rect x="-31" y="-42" width="62" height="84" rx="8" transform="translate(80 58) rotate(-13)" fill="#251926" stroke="currentColor" stroke-opacity=".65"/>
+    <rect x="-31" y="-42" width="62" height="84" rx="8" transform="translate(220 58) rotate(13)" fill="#251926" stroke="currentColor" stroke-opacity=".65"/>
+    <path d="M80 42l11 15-11 16-11-16zM220 42l11 15-11 16-11-16z" stroke="currentColor" stroke-width="2"/>
+    <rect x="117" y="10" width="66" height="95" rx="9" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="2"/>
+    <path d="M137 59l9 9 18-22" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="194" cy="29" r="9" fill="#ff97a8"/><path d="M194 18l3-6 6 3" stroke="#ff97a8" stroke-width="2" stroke-linecap="round"/>
+   </svg>
+  </div>
+  <ol class="lessonSteps" id="lessonSteps"></ol>
+ </div>
+ <p class="lessonBalance" id="lessonBalance"></p><button type="button" class="cta" id="lessonStart">Start game</button>
+</section>
+<section id="play" hidden>
+<button class="back" id="back">‹ Arcade</button>
+<div class="playhead"><div class="kicker" id="modeTag"></div><h1 id="modeName"></h1><p class="sub" id="modeSub"></p></div>
+<div class="viewport" id="viewport" aria-hidden="true"><i class="pin"></i><div class="reel" id="reel"></div></div>
+<button class="cta" id="spin">Spin</button><p class="result" id="result" role="status" aria-live="polite"></p>
+<section class="prizes" aria-labelledby="prizeHeading"><div class="prizesHead"><h2 id="prizeHeading">Prize menu</h2><span id="dropCount"></span></div><ul class="prizeGrid" id="prizeGrid"></ul></section>
+</section>
+<section id="cardsScreen" class="cardsScreen" hidden aria-labelledby="cardsHeading">
+<button type="button" class="back" id="cardsBack">‹ Arcade</button>
+<div class="playhead"><div class="kicker" id="cardsTag"></div><h1 id="cardsHeading">Bomb Cards</h1><p class="sub" id="cardsRules"></p><p class="cardsProgress" id="cardsProgress"></p></div>
+<div class="board" id="cardsBoard" aria-label="Choose one of three cards"></div>
+<p id="cardsResult" class="result" role="status" aria-live="polite"></p>
+<button type="button" class="cta" id="cardsNext" hidden>Next level</button>
+</section>
+<p class="netStatus" id="netStatus" role="status"></p><p class="footer">18+ · Test build. Prize delivery is not enabled.</p>
+</main>
+<dialog class="reward" id="reward" aria-labelledby="rewardTitle" aria-describedby="rewardTier">
+ <button type="button" class="rewardClose" id="rewardClose" aria-label="Close prize">×</button>
+ <p class="rewardLabel">Your prize</p>
+ <div class="rewardStage" aria-hidden="true"><div class="rewardRays"></div><div class="rewardArt" id="rewardArt"></div></div>
+ <h2 class="rewardTitle" id="rewardTitle"></h2><p class="rewardTier" id="rewardTier"></p>
+ <button type="button" class="cta rewardAgain" id="rewardAgain" autofocus>Play again</button>
+</dialog>
+<dialog class="reward cardReward" id="cardReward" aria-labelledby="cardRewardTitle" aria-describedby="cardRewardNote">
+ <p class="rewardLabel">You picked a safe card</p>
+ <div class="rewardStage" aria-hidden="true"><div class="rewardRays"></div><div class="rewardArt" id="cardRewardArt"></div></div>
+ <h2 class="rewardTitle" id="cardRewardTitle">Congrats!</h2>
+ <p id="cardRewardText"></p>
+ <p class="rewardTier" id="cardRewardNote">Photo reward recorded</p>
+ <button type="button" class="cta rewardAgain" id="cardsContinue" autofocus>Play on</button>
+</dialog>
+<dialog class="reward goldGate" id="goldGate" aria-labelledby="goldGateTitle" aria-describedby="goldGateNote">
+ <p class="rewardLabel">Golden Wheel · Locked</p>
+ <div class="rewardStage" aria-hidden="true"><div class="rewardRays"></div><div class="rewardArt">🔒</div></div>
+ <h2 class="rewardTitle" id="goldGateTitle">Not enough Golden Tickets</h2>
+ <p class="rewardTier" id="goldGateNote"></p>
+ <button type="button" class="cta rewardAgain" id="goldGateClose" autofocus>Got it</button>
+</dialog>
+<dialog class="reward" id="noTickets" aria-labelledby="noTicketsTitle" aria-describedby="noTicketsDetail">
+ <div class="rewardStage" aria-hidden="true"><div class="rewardArt">🎟️</div></div>
+ <h2 class="rewardTitle" id="noTicketsTitle">Not enough tickets</h2>
+ <p class="rewardTier" id="noTicketsDetail"></p>
+ <button type="button" class="cta rewardAgain" id="noTicketsClose" autofocus>Got it</button>
+</dialog>
+<script id="molly-catalog" type="application/json">{"standard":[{"limit":5000,"names":["Stockings","Bare feet","Armpits"]},{"limit":9000,"names":["Butt in panties","Pussy in panties"]},{"limit":9850,"names":["Boobs","BJ"]},{"limit":9999,"names":["Full nude"]},{"limit":10000,"names":["Golden Ticket"]}],"vip":[{"limit":5000,"names":["Tits pic","Nude Foot job video","Nude butt pic"]},{"limit":9000,"names":["Full nude pic","Bj video"]},{"limit":9850,"names":["Pussy pic","Dildo ride video"]},{"limit":9999,"names":["Custom video"]},{"limit":10000,"names":["Golden Ticket"]}],"femdom":[{"limit":5000,"names":["Stocking Pic","Feet Pic","Tip Prompt (Demo)","One Task"]},{"limit":8500,"names":["Start Challenge","Stop Challenge","Kneeling Pose"]},{"limit":9600,"names":["One Hard Task","Three Hard Tasks","Peach Pic"]},{"limit":9999,"names":["Extreme Task","Finale Challenge"]},{"limit":10000,"names":["Golden Ticket"]}]}</script>
+<script>
+'use strict';
+const groups=JSON.parse(document.getElementById('molly-catalog').textContent);
+const tiers=['Common','Uncommon','Rare','Legendary','Golden Ticket'];
+const colors=['#e0dbe4','#66bfff','#d9a2ff','#ff7589','#ffd268'];
+const prizeIcons=Object.freeze({
+ 'Stockings':'🧦','Bare feet':'🦶','Armpits':'🙋‍♀️','Butt in panties':'🍑','Pussy in panties':'🩲','Boobs':'🍒','BJ':'👄','Full nude':'🌙',
+ 'Tits pic':'🍒','Nude Foot job video':'🦶','Nude butt pic':'🍑','Full nude pic':'🌙','Bj video':'👄','Pussy pic':'🌸','Dildo ride video':'💎','Custom video':'🎬','Golden Ticket':'🎟️',
+ 'Stocking Pic':'🧦','Feet Pic':'🦶','Tip Prompt (Demo)':'🪙','One Task':'📝','Start Challenge':'▶️','Stop Challenge':'⏹️','Kneeling Pose':'🖼️','One Hard Task':'⚡','Three Hard Tasks':'🔥','Peach Pic':'🍑','Extreme Task':'🌩️','Finale Challenge':'🏁'
+});
+function addPrizeContent(card,item){
+ const icon=el('span',prizeIcons[item.prize]||'✨','icon');icon.setAttribute('aria-hidden','true');
+ card.style.setProperty('--rarity',colors[item.tier]);
+ if(item.tier===4)card.dataset.rarity='gold';
+ card.append(icon,el('b',item.prize),el('small',tiers[item.tier]));
+ return card;
+}
+const modes={standard:['01 / Classic','Wheel of Fortune','The original MollyGames prize pool.'],vip:['02 / VIP','VIP Wheel','A separate prize pool in the gold room.'],femdom:['03 / Challenges','Femdom Wheel','The challenge wheel.']};
+const $=id=>document.getElementById(id);
+const menu=$('menu'),play=$('play'),reel=$('reel'),spin=$('spin'),prizeGrid=$('prizeGrid'),cardsScreen=$('cardsScreen'),tutorial=$('tutorial'),viewport=$('viewport'),result=$('result');
+function highlightGold(on){viewport.classList.toggle('gold-win',on);result.classList.toggle('gold-win',on);}
+const storage='molly-arcade-stage-v1';
+let save={tickets:0,history:[],pending:null};
+try{const past=JSON.parse(localStorage.getItem(storage));if(past&&Array.isArray(past.history)&&Number.isInteger(past.tickets))save=past;}catch{}
+function persist(){try{localStorage.setItem(storage,JSON.stringify(save));}catch{}}
+const access={standard:0,vip:0,femdom:0,cards:0,vip_cards:0};
+const gameNames={standard:'Wheel of Fortune',vip:'VIP Wheel',femdom:'Femdom Wheel',cards:'Bomb Cards',vip_cards:'VIP Cards'};
+let shownMode=null, boardBusy=false, netSerial=0;
+const ticketDialog=$('noTickets');
+$('noTicketsClose').addEventListener('click',()=>ticketDialog.close());
+function showTicketError(m){
+ $('noTicketsDetail').textContent='You have no tickets for '+gameNames[m]+'. Tickets for other games do not work here.';
+ if(!ticketDialog.open)ticketDialog.showModal();
+}
+function updateWallet(){
+ $('tickets').textContent=save.tickets;
+ $('accessTickets').textContent=shownMode?access[shownMode]:Object.values(access).reduce((a,b)=>a+b,0);
+ $('accessTicketCap').hidden=!shownMode;
+ $('blueWallet').title=shownMode?gameNames[shownMode]+' tickets':'Tickets across all games';
+ for(const btn of document.querySelectorAll('[data-open]')){
+  const key=btn.dataset.open;if(!Object.hasOwn(access,key))continue;
+  if(!btn.ticketCount){btn.ticketCount=el('span','','gameCount');btn.append(btn.ticketCount);}
+  btn.ticketCount.textContent=access[key]+' 🎟️';
+ }
+ if(shownMode)$('lessonBalance').textContent=gameNames[shownMode]+' tickets: '+access[shownMode]+' / 100';
+}
+function applyStatus(data){
+ if(data.balances)Object.assign(access,data.balances);
+ if(Number.isInteger(data.golden))save.tickets=data.golden;
+ if(data.rounds){
+  if(data.rounds.cards)save.cardsRound=data.rounds.cards;
+  if(data.rounds.vip_cards)save.vipCardsRound=data.rounds.vip_cards;
+ }
+ updateWallet();
+}
+async function api(path,body){
+ const init=window.Telegram?.WebApp?.initData||'';
+ const options={headers:{'X-Telegram-Init-Data':init}};
+ if(body){options.method='POST';options.headers['Content-Type']='application/json';options.body=JSON.stringify(body);}
+ const res=await fetch(path,options);
+ const data=await res.json();
+ if(!res.ok)throw Error(data.error||'Service unavailable.');
+ return data;
+}
+async function statusSync(){
+ if(busy||boardBusy)return;
+ const serial=++netSerial;
+ try{const data=await api('/api/status');if(serial===netSerial&&!busy&&!boardBusy){applyStatus(data);$('netStatus').textContent='';}}
+ catch(e){if(serial===netSerial)$('netStatus').textContent=location.protocol==='file:'?'Open this build through the local server.':e.message;}
+}
+function handleAccessError(e,key){
+ if(e.message==='NO_TICKETS'){showTicketError(key);void statusSync();}
+ else $('netStatus').textContent=e.message;
+}
+function rand(bound){const n=new Uint32Array(1);const top=0x100000000-(0x100000000%bound);do{crypto.getRandomValues(n);}while(n[0]>=top);return n[0]%bound;}
+function spinId(){return Date.now().toString(36)+'_'+[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');}
+function draw(mode){const roll=rand(10000),tier=groups[mode].findIndex(g=>roll<g.limit),names=groups[mode][tier].names;return {tier,prize:names[rand(names.length)]};}
+let mode='standard',busy=false;
+const target=45, reelLength=55;
+function el(tag,content,cls){const e=document.createElement(tag);if(cls)e.className=cls;e.textContent=content;return e;}
+function paint(win){
+ // Only the committed winner goes under the marker. Every other slot is an independent draw using the same weights.
+ reel.replaceChildren(...Array.from({length:reelLength},(_,i)=>{
+  const item=i===target&&win?win:draw(mode);
+  return addPrizeContent(el('div','','card'),item);
+ }));
+}
+function offset(i){const card=reel.children[i];return 'translate3d('+(-card.offsetLeft-card.offsetWidth/2)+'px,0,0)';}
+function center(i){reel.style.transform=offset(i);}
+function refreshMenu(){
+ $('tickets').textContent=save.tickets;
+ $('noHistory').hidden=Boolean(save.history.length);
+ $('log').replaceChildren(...save.history.slice(0,6).map(r=>{const li=el('li','');li.append(el('span',r.prize),el('small',r.mode==='vip'?'VIP':r.mode==='femdom'?'Femdom':'Classic'));return li;}));
+}
+function goHome(){if(busy||boardBusy)return;shownMode=null;updateWallet();refreshMenu();play.hidden=true;cardsScreen.hidden=true;tutorial.hidden=true;menu.hidden=false;}
+function open(which){
+ if(busy||!Object.hasOwn(modes,which))return;
+ mode=which;shownMode=which;updateWallet();play.dataset.mode=mode;highlightGold(false);
+ const [tag,name,sub]=modes[mode];$('modeTag').textContent=tag;$('modeName').textContent=name;$('modeSub').textContent=sub;
+ prizeGrid.replaceChildren(...groups[mode].flatMap((g,tier)=>g.names.map(prize=>{
+  const tile=addPrizeContent(el('li','','prizeTile'),{tier,prize});
+  tile.dataset.prize=prize;return tile;
+ })));
+ $('dropCount').textContent=prizeGrid.children.length+' possible drops';
+ menu.hidden=true;cardsScreen.hidden=true;tutorial.hidden=true;play.hidden=false;paint();center(4);
+ $('result').textContent=save.pending?.mode===mode?'Tap to resume the saved spin.':'Ready to spin.';
+}
+async function playSpin(){
+ if(busy)return;
+ busy=true;++netSerial;spin.disabled=true;$('back').disabled=true;$('homeButton').disabled=true;
+ const which=mode;
+ try{
+  const pending=save.pending&&save.pending.mode===which?save.pending:{id:spinId(),mode:which};
+  save.pending=pending;persist();
+  const response=await api('/api/spin',{mode:which,op:pending.id});
+  applyStatus(response);
+  const recordToPlay=response.result;
+  if(!recordToPlay||recordToPlay.mode!==which)throw Error('Could not load the result.');
+  paint(recordToPlay);center(4);
+  for(const tile of prizeGrid.children)tile.classList.remove('found');
+  $('result').textContent='Spinning…';
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&reel.animate){
+   const fx=reel.animate(
+    [{transform:offset(4)},{transform:offset(target)}],
+    {duration:which==='vip'?8850:8450,easing:'cubic-bezier(.38,0,.18,1)',fill:'forwards'}
+   );
+   // Commit the same transform before clearing the animation.
+   try{await fx.finished;}finally{center(target);fx.cancel();}
+  }else center(target);
+  reel.children[target].classList.add('won');
+  for(const tile of prizeGrid.children)if(tile.dataset.prize===recordToPlay.prize)tile.classList.add('found');
+  record(recordToPlay);persist();
+  const gold=recordToPlay.tier===4;
+  highlightGold(gold);
+  result.textContent=gold?'🎟️ GOLDEN TICKET':recordToPlay.prize+' · '+tiers[recordToPlay.tier];
+  showReward(recordToPlay);
+ }catch(e){
+  if(e.message==='NO_TICKETS'){save.pending=null;persist();$('result').textContent='No tickets for this wheel.';}
+  else $('result').textContent='Could not finish. Tap Spin to retry.';
+  handleAccessError(e,which);
+ }
+ finally{busy=false;spin.disabled=false;$('back').disabled=false;$('homeButton').disabled=false;}
+}
+const reward=$('reward');
+function showReward(r){
+ reward.style.setProperty('--reward',colors[r.tier]);
+ $('rewardArt').textContent=prizeIcons[r.prize]||'✨';
+ $('rewardTitle').textContent=r.prize;
+ $('rewardTier').textContent=tiers[r.tier];
+ if(!reward.open)reward.showModal();
+}
+$('rewardClose').addEventListener('click',()=>reward.close());
+$('rewardAgain').addEventListener('click',()=>{reward.close();spin.focus({preventScroll:true});});
+
+function record(r){
+ if(!save.history.some(x=>x.id===r.id)){save.history.unshift(r);save.history=save.history.slice(0,12);}
+ save.pending=null;
+}
+const checkpoints=['shoes 👟','socks 🧦','T-shirt 👕','skirt 👗','bra 👙'];
+const vipCheckpoints=[
+ ['Opening Scene','🎞️'],['VIP Close-up','🦶'],['Special Scene','🎬'],
+ ['VIP Feature','🌟'],['Encore','🔥'],['Exclusive Finale','🏆']
+];
+let cardsVariant='standard';
+const cardModes={
+ standard:{key:'cardsRound',last:5,tag:'05 / Survival',title:'Bomb Cards',rules:'Every safe card removes one item of Molly’s clothing. Pick a bomb and your round ends. Make it through all five levels to win.'},
+ vip:{key:'vipCardsRound',last:6,tag:'06 / VIP Survival',title:'VIP Cards',rules:'Every safe card unlocks a VIP video reward. Pick a bomb and your round ends. Even the final level has two bombs.'}
+};
+function cardMode(){return cardModes[cardsVariant];}
+function cardRound(){return save[cardMode().key];}
+function cardWinLine(i){return cardsVariant==='vip'?'You unlocked '+vipCheckpoints[i][0]+' '+vipCheckpoints[i][1]+'.':'Molly took off her '+checkpoints[i]+'.';}
+const cardReward=$('cardReward'),cardRewardIcons=['👟','🧦','👕','👗','👙'];
+function showCardReward(round){
+ const index=round.level-1;
+ cardReward.dataset.variant=cardsVariant;
+ $('cardRewardArt').textContent=cardsVariant==='vip'?vipCheckpoints[index][1]:cardRewardIcons[index];
+ $('cardRewardTitle').textContent=round.outcome==='win'?'Congrats! You won!':'Congrats! You guessed right!';
+ $('cardRewardText').textContent=cardWinLine(index);
+ $('cardRewardNote').textContent=(cardsVariant==='vip'?'Video':'Photo')+' reward recorded';
+ if(!cardReward.open)cardReward.showModal();
+}
+$('cardsContinue').addEventListener('click',()=>cardReward.close());
+cardReward.addEventListener('close',()=>{$('cardsNext').focus({preventScroll:true});});
+function cardsKey(){return cardsVariant==='vip'?'vip_cards':'cards';}
+function openCards(variant='standard'){
+ if(busy)return;
+ cardsVariant=variant;const config=cardMode();cardsScreen.dataset.variant=variant;
+ shownMode=cardsKey();updateWallet();
+ $('cardsTag').textContent=config.tag;$('cardsHeading').textContent=config.title;$('cardsRules').textContent=config.rules;
+ menu.hidden=true;play.hidden=true;tutorial.hidden=true;cardsScreen.hidden=false;renderCards();
+}
+function renderCards(){
+ const round=cardRound(),done=round.outcome!=='ready';
+ const bombCount=round.bombCount;
+ $('cardsProgress').textContent='Level '+round.level+' / '+cardMode().last+' · '+bombCount+(bombCount===1?' bomb':' bombs');
+ $('cardsBoard').replaceChildren(...[0,1,2].map(i=>{
+  const isBomb=done&&round.bombs.includes(i);
+  const css='pick'+(done?(isBomb?' bomb':' safe'):'')+(round.chosen===i?' chosen':'');
+  const b=el('button','',css);b.type='button';b.disabled=done;
+  const mark=el('span',done?(isBomb?'💣':'✓'):'?','pickMark');mark.setAttribute('aria-hidden','true');
+  b.append(mark,el('span',done?(isBomb?'Bomb':'Safe'):'Card '+(i+1),'pickLabel'));
+  b.addEventListener('click',()=>pickCard(i));return b;
+ }));
+ const next=$('cardsNext');next.hidden=!done;
+ next.textContent=round.outcome==='safe'?'Next level':'New round';
+ const congratulations=cardsVariant==='vip'?'Congrats! '+cardWinLine(round.level-1):'Congrats! You took off Molly’s '+checkpoints[round.level-1]+'.';
+ const messages={
+  ready:'Choose one card.',
+  safe:congratulations+' Which card will you pick next?',
+  loss:'💥 Bomb. Round over.',
+  win:congratulations+(cardsVariant==='vip'?' 🏆 You cleared all six levels!':' 🏆 You cleared all five levels!')
+ };
+ $('cardsResult').textContent=messages[round.outcome];
+}
+let cardRequest=null;
+async function changeCards(act,pick){
+ if(boardBusy)return;
+ const round=cardRound(),key=cardsKey();if(!round)return;
+ const signature=[key,act,round.id,round.level,pick].join(':');
+ if(!cardRequest||cardRequest.signature!==signature)cardRequest={signature,op:spinId()};
+ boardBusy=true;++netSerial;$('cardsNext').disabled=true;
+ for(const button of $('cardsBoard').children)button.disabled=true;
+ try{
+  const response=await api('/api/cards',{mode:key,act,pick,op:cardRequest.op,roundId:round.id,level:round.level});
+  applyStatus(response);cardRequest=null;renderCards();
+  const fresh=cardRound();
+  if(act==='pick'&&(fresh.outcome==='safe'||fresh.outcome==='win'))showCardReward(fresh);
+  else if(act==='next')$('cardsBoard').children[0].focus({preventScroll:true});
+ }catch(e){handleAccessError(e,key);renderCards();}
+ finally{boardBusy=false;$('cardsNext').disabled=false;}
+}
+function pickCard(i){const r=cardRound();if(r?.outcome==='ready')void changeCards('pick',i);}
+$('cardsNext').addEventListener('click',()=>void changeCards('next'));
+$('cardsBack').addEventListener('click',goHome);
+const lessons={
+ standard:{theme:'classic',title:'Wheel of Fortune',subtitle:'The classic prize reel.',steps:['Tap Spin to start the reel.','The card under the pointer is your prize.','A Golden Ticket adds to your golden ticket counter.']},
+ vip:{theme:'gold',title:'VIP Wheel',subtitle:'A gold reel with its own prize pool.',steps:['Look through the VIP prizes below the reel.','Tap Spin and watch the card under the pointer.','Your result appears on a separate prize screen.']},
+ femdom:{theme:'purple',title:'Femdom Wheel',subtitle:'The challenge-themed reel.',steps:['The prize menu includes photos and challenge categories.','Tap Spin. The middle marker shows your result.','The card under the pointer is your result.']},
+ cards:{theme:'mint',title:'Bomb Cards',subtitle:'Take on five levels with three cards per turn.',isCards:true,steps:['Pick one of the three face-down cards.','Safe cards progress the round. A bomb ends it.','Continue to the next level or clear level five to win.']},
+ vip_cards:{theme:'gold',title:'VIP Cards',subtitle:'A six-level card run with a VIP reward pool.',isCards:true,steps:['Pick one card. A safe card unlocks the next VIP reward.','On levels four through six, two cards hide bombs.','Survive the sixth level to reach the Exclusive Finale.']}
+};
+let lessonMode='standard';const goldGate=$('goldGate');
+function showGoldGate(){
+ const balance=save.tickets;
+ $('goldGateTitle').textContent=balance<3?'Not enough Golden Tickets':'Golden Wheel is coming soon';
+ $('goldGateNote').textContent=balance<3?'You have '+balance+' / 3 Golden Tickets. The wheel stays locked.':'You have enough tickets, but this preview has no Golden Wheel game yet.';
+ if(!goldGate.open)goldGate.showModal();
+}
+$('goldGateClose').addEventListener('click',()=>goldGate.close());
+function openLesson(key){
+ if(busy)return;
+ if(key==='golden'){showGoldGate();return;}
+ if(!Object.hasOwn(lessons,key))return;
+ lessonMode=key;shownMode=key;updateWallet();void statusSync();const lesson=lessons[key];tutorial.dataset.theme=lesson.theme;
+ $('lessonTag').textContent='How to play';$('lessonHeading').textContent=lesson.title;$('lessonSubtitle').textContent=lesson.subtitle;
+ $('lessonWheelArt').hidden=!!lesson.isCards;$('lessonCardsArt').hidden=!lesson.isCards;
+ // SVG does not consistently reflect the hidden property, unlike HTML elements.
+ $('lessonWheelArt').toggleAttribute('hidden',!!lesson.isCards);$('lessonCardsArt').toggleAttribute('hidden',!lesson.isCards);
+ $('lessonSteps').replaceChildren(...lesson.steps.map(line=>el('li',line)));
+ const existing=key==='cards'?save.cardsRound:key==='vip_cards'?save.vipCardsRound:null;
+ $('lessonStart').textContent=existing?'Continue game':'Start game';
+ menu.hidden=true;play.hidden=true;cardsScreen.hidden=true;tutorial.hidden=false;
+}
+$('lessonBack').addEventListener('click',goHome);
+$('lessonStart').addEventListener('click',async ()=>{
+ if(boardBusy||busy)return;
+ const key=lessonMode,isCards=key==='cards'||key==='vip_cards',button=$('lessonStart');
+ boardBusy=true;++netSerial;button.disabled=true;$('lessonBack').disabled=true;
+ try{
+  const data=isCards?await api('/api/cards',{mode:key,act:'start',op:spinId()}):await api('/api/gate',{mode:key});
+  applyStatus(data);
+  if(isCards)openCards(key==='vip_cards'?'vip':'standard');else open(key);
+ }catch(e){handleAccessError(e,key);}
+ finally{boardBusy=false;button.disabled=false;$('lessonBack').disabled=false;}
+});
+document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>openLesson(b.dataset.open)));
+$('back').addEventListener('click',goHome);$('homeButton').addEventListener('click',goHome);spin.addEventListener('click',playSpin);
+refreshMenu();
+window.addEventListener('DOMContentLoaded',()=>{void statusSync();setInterval(statusSync,2500);});
+window.addEventListener('focus',statusSync);
+</script></body></html>
