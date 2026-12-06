@@ -71,6 +71,11 @@ html{background:#16090d}body{background:radial-gradient(ellipse at 48% -12%,#721
 .cardsScreen .result{min-height:2.2rem}.cardsProgress{font-weight:720;color:#a6e7d3;font-size:.83rem;margin:10px 0 0}
 .cardReward{--reward:#a6e7d3;background:#162724}.cardReward .rewardTier{letter-spacing:.06em;line-height:1.35;text-transform:none}
 .cardReward .rewardStage{min-height:116px}.cardReward .rewardArt{width:76px;height:76px;font-size:2.45rem}.cardReward .rewardTitle{font-size:clamp(1.22rem,5vw,1.67rem)}
+.mode.vipCards{grid-column:1/-1;min-height:128px;border-color:#b18a5e;background:radial-gradient(circle at 92% 0%,#805637,#4d2930 50%,#2b1a24)}
+.vipCards .coin{color:#ffd691;text-shadow:0 0 19px #efae71}.vipCards .kicker,.vipCards small{color:#f1d5ac}
+.cardsScreen[data-variant=vip]{--accent:#ffd18f;--ink:#271607;--edge:#806649}
+.cardsScreen[data-variant=vip] .cardsProgress{color:#ffd18f}.cardsScreen[data-variant=vip] .pick:not(.bomb){border-color:#a47d4c;color:#ffe2a5;background:radial-gradient(circle at 50% 15%,#5f4833,#2f2226 72%)}
+.cardReward[data-variant=vip]{--reward:#ffd18f;background:#312019}
 </style></head>
 <body><main>
 <header class="top"><button class="brand" id="homeButton">MollyGames</button><div class="wallet"><span class="ticket gold" title="Golden tickets" aria-label="Golden tickets"><svg viewBox="0 0 24 18" fill="none" aria-hidden="true" focusable="false"><path d="M3 2.5h18v4a2.5 2.5 0 0 0 0 5v4H3v-4a2.5 2.5 0 0 0 0-5z" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M16 5v1m0 2.5v1m0 2.5v1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="m9 5.6.9 2 2.2.2-1.7 1.4.5 2.1L9 10.2l-1.9 1.1.5-2.1-1.7-1.4 2.2-.2z" fill="currentColor"/></svg><span><span class="value" id="tickets">0</span><span class="cap">/3</span></span></span><span class="ticket blue" title="Game access tickets · preview counter" aria-label="Game access tickets, preview counter"><svg viewBox="0 0 24 18" fill="none" aria-hidden="true" focusable="false"><path d="M3 2.5h18v4a2.5 2.5 0 0 0 0 5v4H3v-4a2.5 2.5 0 0 0 0-5z" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M16 5v1m0 2.5v1m0 2.5v1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="m9 5.6.9 2 2.2.2-1.7 1.4.5 2.1L9 10.2l-1.9 1.1.5-2.1-1.7-1.4 2.2-.2z" fill="currentColor"/></svg><span><span class="value" id="accessTickets">0</span><span class="cap">/100</span></span></span></div></header>
@@ -81,6 +86,7 @@ html{background:#16090d}body{background:radial-gradient(ellipse at 48% -12%,#721
 <button class="mode vip" data-open="vip"><span aria-hidden="true" class="coin">✦</span><span class="kicker">02 / VIP</span><strong>VIP Wheel</strong><small>Open gold wheel ›</small></button>
 <button class="mode femdom" data-open="femdom"><span aria-hidden="true" class="coin">👠</span><span class="kicker">03 / CHALLENGES</span><strong>Femdom Wheel</strong><small>Open challenge wheel ›</small></button>
 <button class="mode cards" data-open="cards"><span aria-hidden="true" class="coin">♠</span><span class="kicker">04 / SURVIVAL</span><strong>Bomb Cards</strong><small>Play the card game ›</small></button>
+<button class="mode vipCards" data-open="vip_cards"><span aria-hidden="true" class="coin">♛</span><span class="kicker">05 / VIP SURVIVAL</span><strong>VIP Cards</strong><small>Six levels. No safe finale. ›</small></button>
 </div>
 <details class="box"><summary>Recent spins</summary><p id="noHistory">Nothing opened yet.</p><ul id="log" class="log"></ul></details>
 </section>
@@ -93,7 +99,7 @@ html{background:#16090d}body{background:radial-gradient(ellipse at 48% -12%,#721
 </section>
 <section id="cardsScreen" class="cardsScreen" hidden aria-labelledby="cardsHeading">
 <button type="button" class="back" id="cardsBack">‹ Arcade</button>
-<div class="playhead"><div class="kicker">04 / Survival</div><h1 id="cardsHeading">Bomb Cards</h1><p class="sub">Every safe card removes one item of Molly’s clothing. Pick a bomb and your round ends. Make it through all five levels to win.</p><p class="cardsProgress" id="cardsProgress"></p></div>
+<div class="playhead"><div class="kicker" id="cardsTag"></div><h1 id="cardsHeading">Bomb Cards</h1><p class="sub" id="cardsRules"></p><p class="cardsProgress" id="cardsProgress"></p></div>
 <div class="board" id="cardsBoard" aria-label="Choose one of three cards"></div>
 <p id="cardsResult" class="result" role="status" aria-live="polite"></p>
 <button type="button" class="cta" id="cardsNext" hidden>Next level</button>
@@ -221,12 +227,26 @@ function record(r){
  save.pending=null;
 }
 const checkpoints=['shoes 👟','socks 🧦','T-shirt 👕','skirt 👗','bra 👙'];
+const vipCheckpoints=[
+ ['Opening Scene','🎞️'],['VIP Close-up','🦶'],['Special Scene','🎬'],
+ ['VIP Feature','🌟'],['Encore','🔥'],['Exclusive Finale','🏆']
+];
+let cardsVariant='standard';
+const cardModes={
+ standard:{key:'cardsRound',last:5,tag:'04 / Survival',title:'Bomb Cards',rules:'Every safe card removes one item of Molly’s clothing. Pick a bomb and your round ends. Make it through all five levels to win.'},
+ vip:{key:'vipCardsRound',last:6,tag:'05 / VIP Survival',title:'VIP Cards',rules:'Every safe card unlocks a VIP video reward. Pick a bomb and your round ends. Even the final level has two bombs.'}
+};
+function cardMode(){return cardModes[cardsVariant];}
+function cardRound(){return save[cardMode().key];}
+function cardWinLine(i){return cardsVariant==='vip'?'You unlocked '+vipCheckpoints[i][0]+' '+vipCheckpoints[i][1]+'.':'Molly took off her '+checkpoints[i]+'.';}
 const cardReward=$('cardReward'),cardRewardIcons=['👟','🧦','👕','👗','👙'];
 function showCardReward(round){
  const index=round.level-1;
- $('cardRewardArt').textContent=cardRewardIcons[index];
+ cardReward.dataset.variant=cardsVariant;
+ $('cardRewardArt').textContent=cardsVariant==='vip'?vipCheckpoints[index][1]:cardRewardIcons[index];
  $('cardRewardTitle').textContent=round.outcome==='win'?'Congrats! You won!':'Congrats! You guessed right!';
- $('cardRewardText').textContent='Molly took off her '+checkpoints[index]+'.';
+ $('cardRewardText').textContent=cardWinLine(index);
+ $('cardRewardNote').textContent=(cardsVariant==='vip'?'Video':'Photo')+' reward unlocked · demo preview only';
  if(!cardReward.open)cardReward.showModal();
 }
 $('cardsContinue').addEventListener('click',()=>cardReward.close());
@@ -235,15 +255,17 @@ function newBoard(level){
  const solo=rand(3);
  return {level,bombs:level<=3?[solo]:[0,1,2].filter(i=>i!==solo),chosen:null,outcome:'ready'};
 }
-function openCards(){
+function openCards(variant='standard'){
  if(busy)return;
- if(!save.cardsRound){save.cardsRound=newBoard(1);persist();}
+ cardsVariant=variant;const config=cardMode();cardsScreen.dataset.variant=variant;
+ $('cardsTag').textContent=config.tag;$('cardsHeading').textContent=config.title;$('cardsRules').textContent=config.rules;
+ if(!cardRound()){save[config.key]=newBoard(1);persist();}
  menu.hidden=true;play.hidden=true;cardsScreen.hidden=false;renderCards();
 }
 function renderCards(){
- const round=save.cardsRound,done=round.outcome!=='ready';
+ const round=cardRound(),done=round.outcome!=='ready';
  const bombCount=round.bombs.length;
- $('cardsProgress').textContent='Level '+round.level+' / 5 · '+bombCount+(bombCount===1?' bomb':' bombs');
+ $('cardsProgress').textContent='Level '+round.level+' / '+cardMode().last+' · '+bombCount+(bombCount===1?' bomb':' bombs');
  $('cardsBoard').replaceChildren(...[0,1,2].map(i=>{
   const isBomb=round.bombs.includes(i);
   const css='pick'+(done?(isBomb?' bomb':' safe'):'')+(round.chosen===i?' chosen':'');
@@ -254,29 +276,32 @@ function renderCards(){
  }));
  const next=$('cardsNext');next.hidden=!done;
  next.textContent=round.outcome==='safe'?'Next level':'New round';
- const congratulations='Congrats! You took off Molly’s '+checkpoints[round.level-1]+'.';
+ const congratulations=cardsVariant==='vip'?'Congrats! '+cardWinLine(round.level-1):'Congrats! You took off Molly’s '+checkpoints[round.level-1]+'.';
  const messages={
   ready:'Choose one card.',
   safe:congratulations+' Which card will you pick next?',
   loss:'💥 Bomb. Round over.',
-  win:congratulations+' 🏆 You cleared all five levels!'
+  win:congratulations+(cardsVariant==='vip'?' 🏆 You cleared all six levels!':' 🏆 You cleared all five levels!')
  };
  $('cardsResult').textContent=messages[round.outcome];
 }
 function pickCard(i){
- const round=save.cardsRound;if(!round||round.outcome!=='ready'||i<0||i>2)return;
- round.chosen=i;round.outcome=round.bombs.includes(i)?'loss':round.level===5?'win':'safe';
+ const round=cardRound();if(!round||round.outcome!=='ready'||i<0||i>2)return;
+ round.chosen=i;round.outcome=round.bombs.includes(i)?'loss':round.level===cardMode().last?'win':'safe';
  persist();renderCards();
  if(round.outcome==='safe'||round.outcome==='win')showCardReward(round);
  else $('cardsNext').focus({preventScroll:true});
 }
 $('cardsNext').addEventListener('click',()=>{
- const round=save.cardsRound;if(!round||round.outcome==='ready')return;
- save.cardsRound=newBoard(round.outcome==='safe'?round.level+1:1);persist();renderCards();
+ const round=cardRound();if(!round||round.outcome==='ready')return;
+ save[cardMode().key]=newBoard(round.outcome==='safe'?round.level+1:1);persist();renderCards();
  $('cardsBoard').children[0].focus({preventScroll:true});
 });
 $('cardsBack').addEventListener('click',goHome);
-document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>b.dataset.open==='cards'?openCards():open(b.dataset.open)));
+document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>{
+ const key=b.dataset.open;
+ if(key==='cards'||key==='vip_cards')openCards(key==='vip_cards'?'vip':'standard');else open(key);
+}));
 $('back').addEventListener('click',goHome);$('homeButton').addEventListener('click',goHome);spin.addEventListener('click',playSpin);
 refreshMenu();
 </script></body></html>
