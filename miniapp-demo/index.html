@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MollyGames · Midnight Case</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;color:#f5ecfa;background:#100b16}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#391740 0%,#17101f 55%,#100b16);padding:32px 16px max(30px,env(safe-area-inset-bottom))}
+main{max-width:660px;margin:auto}header{display:flex;align-items:center;justify-content:space-between;gap:12px}small,.eyebrow{color:#e8a0e9;letter-spacing:.14em;font-size:.72rem;font-weight:750}.pill{border:1px solid #694b77;border-radius:20px;padding:5px 10px;white-space:nowrap}
+h1{font-size:clamp(2.1rem,9vw,4.2rem);line-height:1.02;margin:45px 0 10px;font-weight:900;letter-spacing:-.06em}p{color:#c8b4ce}
+.viewport{position:relative;overflow:hidden;margin:26px 0 14px;border:1px solid #704b7c;border-radius:16px;background:#150e1c;min-height:150px}
+.viewport:after{content:"";position:absolute;pointer-events:none;inset:0;background:linear-gradient(90deg,#140d1de8,transparent 23% 77%,#140d1de8)}
+.marker{position:absolute;z-index:1;left:50%;top:0;bottom:0;width:2px;background:#ffd5ff;box-shadow:0 0 12px #f695ff;transform:translateX(-50%);pointer-events:none}
+.marker:before{content:"";display:block;position:absolute;left:50%;transform:translateX(-50%);border:9px solid transparent;border-top-color:#ffd5ff}
+.track{display:flex;gap:10px;padding:12px 0;width:max-content;will-change:transform}
+.card{flex:0 0 112px;width:112px;height:124px;border:1px solid var(--rarity);border-bottom-width:4px;border-radius:11px;display:grid;place-content:center;text-align:center;padding:6px;background:linear-gradient(160deg,#2e203b,#161120)}
+.card b{font-size:.80rem}.glyph{font-size:2rem;line-height:1.3;color:var(--rarity)}.tier{font-size:.65rem;color:var(--rarity);text-transform:uppercase;letter-spacing:.08em}.winner{box-shadow:inset 0 0 24px color-mix(in srgb,var(--rarity) 38%,transparent)}
+.controls{display:grid;gap:12px}.spin{min-height:54px;width:100%;border:0;border-radius:12px;padding:12px;background:#ef9cf7;color:#190b1f;font:800 1rem system-ui;cursor:pointer}
+.spin:disabled{opacity:.55;cursor:wait}.spin:focus-visible{outline:3px solid #fff;outline-offset:3px}.result{min-height:2.8em;margin:0;text-align:center;overflow-wrap:anywhere}.fine{margin-top:17px;font-size:.78rem;text-align:center}
+</style>
+</head>
+<body>
+<main>
+<header><small>MOLLYGAMES / ARCADE</small><small class="pill">FREE DEMO</small></header>
+<h1>Midnight Case</h1>
+<p>Open a case to reveal a fictional collectible.</p>
+<div class="viewport" id="viewport" aria-hidden="true"><div class="marker"></div><div class="track" id="track"></div></div>
+<div class="controls">
+<button class="spin" id="spin" type="button">Open free case</button>
+<p class="result" id="result" aria-live="polite" role="status">Ready to open.</p>
+</div>
+<p class="fine">No payments, cash value, or live player data.</p>
+</main>
+<script>
+'use strict';
+const catalog = Object.freeze({
+  moon:{name:'Moon Patch',tier:'Common',glyph:'☾',color:'#ced0f4'},
+  tape:{name:'VHS Loop',tier:'Common',glyph:'▣',color:'#ced0f4'},
+  neon:{name:'Neon Fang',tier:'Rare',glyph:'ϟ',color:'#82c7ff'},
+  veil:{name:'Velvet Veil',tier:'Epic',glyph:'♜',color:'#e6a5ff'},
+  crown:{name:'Eclipse Crown',tier:'Legendary',glyph:'✦',color:'#ffd582'}
+});
+const track=document.querySelector('#track'), viewport=document.querySelector('#viewport');
+const button=document.querySelector('#spin'), result=document.querySelector('#result');
+const ids=Object.keys(catalog), target=26, storageKey='mollygames.demo.pending.v1';
+let centered=4, running=false;
+function render(prize){
+  track.replaceChildren(...Array.from({length:36},(_,i)=>{
+    const key=i===target?prize:ids[(i*3+Math.floor(i/4))%ids.length];
+    const item=catalog[key], card=document.createElement('div');
+    card.className='card';card.style.setProperty('--rarity',item.color);
+    for(const [tag,cls,label] of [['span','glyph',item.glyph],['b','',item.name],['span','tier',item.tier]]){
+      const e=document.createElement(tag);e.className=cls;e.textContent=label;card.append(e);
+    }
+    return card;
+  }));
+}
+function position(i){
+  const card=track.children[i];
+  return 'translate3d('+(viewport.clientWidth/2-card.offsetLeft-card.offsetWidth/2)+'px,0,0)';
+}
+function setPosition(i){centered=i;track.style.transform=position(i);}
+function readPending(){try{return sessionStorage.getItem(storageKey);}catch{return null;}}
+function savePending(id){try{if(id)sessionStorage.setItem(storageKey,id);else sessionStorage.removeItem(storageKey);}catch{}}
+async function openCase(){
+  if(running)return;
+  running=true;button.disabled=true;result.textContent='Opening…';
+  try{
+    const id=readPending()||crypto.randomUUID();savePending(id);
+    const res=await fetch('/api/spin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});
+    if(!res.ok)throw new Error('Spin unavailable');
+    const data=await res.json();
+    if(!Object.hasOwn(catalog,data.prize))throw new Error('Unknown collectible');
+    render(data.prize);setPosition(4);
+    const end=position(target);
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches && track.animate){
+      const frames=[
+        {transform:position(4),offset:0,easing:'cubic-bezier(.72,0,.62,1)'},
+        {transform:position(6),offset:.16,easing:'cubic-bezier(.18,.44,.55,.94)'},
+        {transform:position(24),offset:.68,easing:'cubic-bezier(.12,.8,.3,1)'},
+        {transform:end,offset:1}
+      ];
+      const motion=track.animate(frames,{duration:3450,fill:'forwards'});
+      await motion.finished;setPosition(target);motion.cancel();
+    }else setPosition(target);
+    track.children[target].classList.add('winner');
+    result.textContent=catalog[data.prize].name+' · '+catalog[data.prize].tier;
+    savePending(null);
+  }catch{
+    result.textContent='Could not open. Tap again to retry the same spin.';
+  }finally{running=false;button.disabled=false;}
+}
+render('moon');setPosition(4);
+new ResizeObserver(()=>{if(!running)setPosition(centered);}).observe(viewport);
+button.addEventListener('click',openCase);
+if(readPending())result.textContent='Tap to resume your previous spin.';
+</script>
+</body>
+</html>
