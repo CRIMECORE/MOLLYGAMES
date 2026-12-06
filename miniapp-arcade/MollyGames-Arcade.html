@@ -45,6 +45,17 @@ html{background:#16090d}body{background:radial-gradient(ellipse at 48% -12%,#721
 .viewport.gold-win{border-color:#ffd56a;box-shadow:0 0 16px #fbb63477}.viewport.gold-win .pin{background:#fff0a6;box-shadow:0 0 9px #ffd836}.viewport.gold-win .pin:before{border-top-color:#fff0a6}
 .result.gold-win{min-height:2.8rem;display:grid;place-items:center;border-radius:8px;background:linear-gradient(100deg,#ffd469,#fff0ab,#ecad39);color:#261805;font-weight:950;letter-spacing:.09em;text-transform:uppercase;box-shadow:0 0 14px #edaa4c75}
 @media(min-width:540px){.prizeGrid{gap:9px}.prizeTile{padding:9px 7px;min-height:92px}}
+.reward{--reward:#e0dbe4;position:fixed;max-width:calc(100% - 30px);width:min(410px,calc(100% - 30px));max-height:calc(100% - 30px);padding:20px 20px 17px;text-align:center;color:#fff4f6;border:1px solid var(--reward);border-radius:19px;background:#22111d;box-shadow:0 0 35px color-mix(in srgb,var(--reward) 38%,transparent);overflow:auto}
+.reward::backdrop{background:#10090eea}
+.rewardClose{position:absolute;z-index:2;right:8px;top:8px;background:#20111b;border:1px solid #76526a;border-radius:50%;width:33px;height:33px;text-align:center;font-size:1.3rem;line-height:1;padding:0}
+.rewardLabel{margin:4px 0 7px;color:#f0cfdc;font-weight:780;font-size:.73rem;letter-spacing:.18em;text-transform:uppercase}.rewardStage{isolation:isolate;position:relative;display:grid;place-items:center;min-height:147px;overflow:hidden;border-radius:14px;background:radial-gradient(circle,color-mix(in srgb,var(--reward) 23%,#251323),transparent 68%)}
+.rewardRays{position:absolute;inset:-50%;z-index:-1;background:repeating-conic-gradient(from 11deg,transparent 0deg 13deg,color-mix(in srgb,var(--reward) 45%,transparent) 13deg 23deg,transparent 23deg 37deg);mask-image:radial-gradient(ellipse,#000 0%,#000 14%,transparent 59%);opacity:.85}
+.rewardArt{display:grid;place-items:center;width:92px;height:92px;border:2px solid var(--reward);border-radius:20px;background:linear-gradient(145deg,color-mix(in srgb,var(--reward) 24%,#2b1724),#20111d);box-shadow:0 0 25px color-mix(in srgb,var(--reward) 64%,transparent);font-size:3rem;will-change:transform}
+.rewardTitle{font-size:clamp(1.28rem,5.7vw,1.92rem);line-height:1.12;margin:8px 0 4px;overflow-wrap:anywhere}.rewardTier{color:var(--reward);font-size:.74rem;letter-spacing:.11em;text-transform:uppercase;font-weight:850;margin:0 0 15px}.rewardAgain{background:var(--reward);color:#21111a}
+.reward[open] .rewardArt{animation:prize-pop 720ms cubic-bezier(.18,.77,.34,1) both}
+@keyframes prize-pop{0%{transform:scale(.47) rotate(-9deg);opacity:.15}44%{transform:scale(1.15) rotate(6deg);opacity:1}61%{transform:scale(1.06) rotate(-4deg)}78%{transform:scale(1.015) rotate(2deg)}100%{transform:scale(1) rotate(0deg);opacity:1}}
+@media(prefers-reduced-motion:reduce){.reward[open] .rewardArt{animation:none}}
+
 </style></head>
 <body><main>
 <header class="top"><button class="brand" id="homeButton">MollyGames</button><div class="wallet"><span class="ticket gold" title="Golden tickets" aria-label="Golden tickets"><svg viewBox="0 0 24 18" fill="none" aria-hidden="true" focusable="false"><path d="M3 2.5h18v4a2.5 2.5 0 0 0 0 5v4H3v-4a2.5 2.5 0 0 0 0-5z" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M16 5v1m0 2.5v1m0 2.5v1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="m9 5.6.9 2 2.2.2-1.7 1.4.5 2.1L9 10.2l-1.9 1.1.5-2.1-1.7-1.4 2.2-.2z" fill="currentColor"/></svg><span><span class="value" id="tickets">0</span><span class="cap">/3</span></span></span><span class="ticket blue" title="Game access tickets · preview counter" aria-label="Game access tickets, preview counter"><svg viewBox="0 0 24 18" fill="none" aria-hidden="true" focusable="false"><path d="M3 2.5h18v4a2.5 2.5 0 0 0 0 5v4H3v-4a2.5 2.5 0 0 0 0-5z" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M16 5v1m0 2.5v1m0 2.5v1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="m9 5.6.9 2 2.2.2-1.7 1.4.5 2.1L9 10.2l-1.9 1.1.5-2.1-1.7-1.4 2.2-.2z" fill="currentColor"/></svg><span><span class="value" id="accessTickets">0</span><span class="cap">/100</span></span></span></div></header>
@@ -65,6 +76,13 @@ html{background:#16090d}body{background:radial-gradient(ellipse at 48% -12%,#721
 </section>
 <p class="footer">Free preview · 18+ · No payments or real prizes.</p>
 </main>
+<dialog class="reward" id="reward" aria-labelledby="rewardTitle" aria-describedby="rewardTier">
+ <button type="button" class="rewardClose" id="rewardClose" aria-label="Close prize">×</button>
+ <p class="rewardLabel">Your prize</p>
+ <div class="rewardStage" aria-hidden="true"><div class="rewardRays"></div><div class="rewardArt" id="rewardArt"></div></div>
+ <h2 class="rewardTitle" id="rewardTitle"></h2><p class="rewardTier" id="rewardTier"></p>
+ <button type="button" class="cta rewardAgain" id="rewardAgain" autofocus>Play again</button>
+</dialog>
 <script id="molly-catalog" type="application/json">{"standard":[{"limit":5000,"names":["Stockings","Bare feet","Armpits"]},{"limit":9000,"names":["Butt in panties","Pussy in panties"]},{"limit":9850,"names":["Boobs","BJ"]},{"limit":9999,"names":["Full nude"]},{"limit":10000,"names":["Golden Ticket"]}],"vip":[{"limit":5000,"names":["Tits pic","Nude Foot job video","Nude butt pic"]},{"limit":9000,"names":["Full nude pic","Bj video"]},{"limit":9850,"names":["Pussy pic","Dildo ride video"]},{"limit":9999,"names":["Custom video"]},{"limit":10000,"names":["Golden Ticket"]}]}</script>
 <script>
 'use strict';
@@ -94,12 +112,12 @@ function rand(bound){const n=new Uint32Array(1);const top=0x100000000-(0x1000000
 function spinId(){return [...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');}
 function draw(mode){const roll=rand(10000),tier=groups[mode].findIndex(g=>roll<g.limit),names=groups[mode][tier].names;return {tier,prize:names[rand(names.length)]};}
 let mode='standard',busy=false;
-const target=27;
+const target=45, reelLength=55;
 function el(tag,content,cls){const e=document.createElement(tag);if(cls)e.className=cls;e.textContent=content;return e;}
 function paint(win){
- const items=groups[mode].flatMap((g,tier)=>g.names.map(prize=>({tier,prize})));
- reel.replaceChildren(...Array.from({length:37},(_,i)=>{
-  const item=i===target&&win?win:items[(5*i+Math.floor(i/4))%items.length];
+ // Only the committed winner goes under the marker. Every other slot is an independent draw using the same weights.
+ reel.replaceChildren(...Array.from({length:reelLength},(_,i)=>{
+  const item=i===target&&win?win:draw(mode);
   return addPrizeContent(el('div','','card'),item);
  }));
 }
@@ -138,7 +156,7 @@ async function playSpin(){
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&reel.animate){
    const fx=reel.animate(
     [{transform:offset(4)},{transform:offset(target)}],
-    {duration:which==='vip'?3850:3450,easing:'cubic-bezier(.38,0,.18,1)',fill:'forwards'}
+    {duration:which==='vip'?6850:6450,easing:'cubic-bezier(.38,0,.18,1)',fill:'forwards'}
    );
    // Commit the same transform before clearing the animation.
    try{await fx.finished;}finally{center(target);fx.cancel();}
@@ -149,9 +167,21 @@ async function playSpin(){
   const gold=recordToPlay.tier===4;
   highlightGold(gold);
   result.textContent=gold?'🎟️ GOLDEN TICKET':recordToPlay.prize+' · '+tiers[recordToPlay.tier];
+  showReward(recordToPlay);
  }catch{$('result').textContent='Could not finish. Tap to retry the saved spin.';}
  finally{busy=false;spin.disabled=false;$('back').disabled=false;$('homeButton').disabled=false;}
 }
+const reward=$('reward');
+function showReward(r){
+ reward.style.setProperty('--reward',colors[r.tier]);
+ $('rewardArt').textContent=prizeIcons[r.prize]||'✨';
+ $('rewardTitle').textContent=r.prize;
+ $('rewardTier').textContent=tiers[r.tier];
+ if(!reward.open)reward.showModal();
+}
+$('rewardClose').addEventListener('click',()=>reward.close());
+$('rewardAgain').addEventListener('click',()=>{reward.close();void playSpin();});
+
 function record(r){
  if(!save.history.some(x=>x.id===r.id)){save.history.unshift(r);save.history=save.history.slice(0,12);if(r.tier===4)save.tickets++;}
  save.pending=null;
