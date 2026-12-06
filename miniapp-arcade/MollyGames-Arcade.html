@@ -210,7 +210,7 @@ function record(r){
  if(!save.history.some(x=>x.id===r.id)){save.history.unshift(r);save.history=save.history.slice(0,12);if(r.tier===4)save.tickets++;}
  save.pending=null;
 }
-const checkpoints=['👟 Shoes','🧦 Socks','👕 T-shirt','👗 Skirt','🏆 Final reward'];
+const checkpoints=['shoes 👟','socks 🧦','T-shirt 👕','skirt 👗','bra 👙'];
 function newBoard(level){
  const solo=rand(3);
  return {level,bombs:level<=3?[solo]:[0,1,2].filter(i=>i!==solo),chosen:null,outcome:'ready'};
@@ -234,7 +234,13 @@ function renderCards(){
  }));
  const next=$('cardsNext');next.hidden=!done;
  next.textContent=round.outcome==='safe'?'Next level':'New round';
- const messages={ready:'Choose one card.',safe:'Unlocked: '+checkpoints[round.level-1],loss:'💥 Bomb. Round over.',win:'🏆 You cleared all five levels!'};
+ const congratulations='Congrats! You took off Molly’s '+checkpoints[round.level-1]+'.';
+ const messages={
+  ready:'Choose one card.',
+  safe:congratulations+' Which card will you pick next?',
+  loss:'💥 Bomb. Round over.',
+  win:congratulations+' 🏆 You cleared all five levels!'
+ };
  $('cardsResult').textContent=messages[round.outcome];
 }
 function pickCard(i){
