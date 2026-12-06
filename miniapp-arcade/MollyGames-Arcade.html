@@ -76,19 +76,55 @@ html{background:#16090d}body{background:radial-gradient(ellipse at 48% -12%,#721
 .cardsScreen[data-variant=vip]{--accent:#ffd18f;--ink:#271607;--edge:#806649}
 .cardsScreen[data-variant=vip] .cardsProgress{color:#ffd18f}.cardsScreen[data-variant=vip] .pick:not(.bomb){border-color:#a47d4c;color:#ffe2a5;background:radial-gradient(circle at 50% 15%,#5f4833,#2f2226 72%)}
 .cardReward[data-variant=vip]{--reward:#ffd18f;background:#312019}
+.gameGroup+.gameGroup{margin-top:19px}.groupTitle{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:.69rem;letter-spacing:.17em;color:#f3bbc0;text-transform:uppercase}.groupTitle:after{content:"";height:1px;flex:1;background:#633b49}
+.mode.vipCards{grid-column:auto;min-height:164px}.mode.locked{border-color:#885e3e;background:radial-gradient(circle at 94% 3%,#6b4b2e,#432a2c 54%,#2f1d24)}.mode.locked .coin{color:#efc585;text-shadow:0 0 17px #ebb96a}.mode.locked .kicker,.mode.locked small{color:#edc997}
+.tutorial{--lesson:#ffadb2}.tutorial[data-theme=gold]{--lesson:#ffd18f}.tutorial[data-theme=purple]{--lesson:#efb3e9}.tutorial[data-theme=mint]{--lesson:#aeebd7}
+.tutorial .kicker{color:var(--lesson)}.lessonPanel{margin:12px 0;border:1px solid color-mix(in srgb,var(--lesson) 53%,#512735);border-radius:13px;overflow:hidden;background:#281723}
+.lessonArt{display:grid;place-items:center;min-height:137px;padding:8px 12px;color:var(--lesson);background:radial-gradient(ellipse,#5c334a,#261521 68%);border-bottom:1px solid #624457}
+.lessonArt svg{display:block;width:min(100%,360px);height:120px;overflow:visible}.lessonSteps{padding:5px 13px 7px;margin:0;list-style:none;counter-reset:step}
+.lessonSteps li{display:grid;grid-template-columns:27px minmax(0,1fr);align-items:start;padding:9px 0;line-height:1.33;gap:7px;border-bottom:1px solid #553748;font-size:.85rem}
+.lessonSteps li:last-child{border-bottom:0}.lessonSteps li:before{counter-increment:step;content:counter(step);width:22px;height:22px;display:grid;place-items:center;border:1px solid var(--lesson);color:var(--lesson);border-radius:50%;font-size:.71rem;font-weight:800}
+.tutorial .cta{background:var(--lesson);color:#271319}.goldGate{--reward:#ffd18f;background:#302019}.goldGate .rewardTier{letter-spacing:0;text-transform:none;line-height:1.4}
+@media(max-width:350px){.mode.vipCards{min-height:141px}}
 </style></head>
 <body><main>
 <header class="top"><button class="brand" id="homeButton">MollyGames</button><div class="wallet"><span class="ticket gold" title="Golden tickets" aria-label="Golden tickets"><svg viewBox="0 0 24 18" fill="none" aria-hidden="true" focusable="false"><path d="M3 2.5h18v4a2.5 2.5 0 0 0 0 5v4H3v-4a2.5 2.5 0 0 0 0-5z" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M16 5v1m0 2.5v1m0 2.5v1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="m9 5.6.9 2 2.2.2-1.7 1.4.5 2.1L9 10.2l-1.9 1.1.5-2.1-1.7-1.4 2.2-.2z" fill="currentColor"/></svg><span><span class="value" id="tickets">0</span><span class="cap">/3</span></span></span><span class="ticket blue" title="Game access tickets · preview counter" aria-label="Game access tickets, preview counter"><svg viewBox="0 0 24 18" fill="none" aria-hidden="true" focusable="false"><path d="M3 2.5h18v4a2.5 2.5 0 0 0 0 5v4H3v-4a2.5 2.5 0 0 0 0-5z" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M16 5v1m0 2.5v1m0 2.5v1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="m9 5.6.9 2 2.2.2-1.7 1.4.5 2.1L9 10.2l-1.9 1.1.5-2.1-1.7-1.4 2.2-.2z" fill="currentColor"/></svg><span><span class="value" id="accessTickets">0</span><span class="cap">/100</span></span></span></div></header>
 <section id="menu">
 <div class="hero arcadeHero"><h1>MOLLY <span>GAMES</span></h1></div>
-<div class="grid">
+<section class="gameGroup" aria-labelledby="wheelsGroup"><h2 class="groupTitle" id="wheelsGroup">Wheels</h2><div class="grid">
 <button class="mode" data-open="standard"><span aria-hidden="true" class="coin">◉</span><span class="kicker">01 / Classic</span><strong>Wheel of Fortune</strong><small>Open regular wheel ›</small></button>
 <button class="mode vip" data-open="vip"><span aria-hidden="true" class="coin">✦</span><span class="kicker">02 / VIP</span><strong>VIP Wheel</strong><small>Open gold wheel ›</small></button>
 <button class="mode femdom" data-open="femdom"><span aria-hidden="true" class="coin">👠</span><span class="kicker">03 / CHALLENGES</span><strong>Femdom Wheel</strong><small>Open challenge wheel ›</small></button>
-<button class="mode cards" data-open="cards"><span aria-hidden="true" class="coin">♠</span><span class="kicker">04 / SURVIVAL</span><strong>Bomb Cards</strong><small>Play the card game ›</small></button>
-<button class="mode vipCards" data-open="vip_cards"><span aria-hidden="true" class="coin">♛</span><span class="kicker">05 / VIP SURVIVAL</span><strong>VIP Cards</strong><small>Six levels. No safe finale. ›</small></button>
-</div>
+<button class="mode locked" data-open="golden"><span aria-hidden="true" class="coin">🎟️</span><span class="kicker">04 / LOCKED</span><strong>Golden Wheel</strong><small>Requires 3 Golden Tickets ›</small></button>
+</div></section><section class="gameGroup" aria-labelledby="cardsGroup"><h2 class="groupTitle" id="cardsGroup">Cards</h2><div class="grid">
+<button class="mode cards" data-open="cards"><span aria-hidden="true" class="coin">♠</span><span class="kicker">05 / SURVIVAL</span><strong>Bomb Cards</strong><small>Play the card game ›</small></button>
+<button class="mode vipCards" data-open="vip_cards"><span aria-hidden="true" class="coin">♛</span><span class="kicker">06 / VIP SURVIVAL</span><strong>VIP Cards</strong><small>Six levels. No safe finale. ›</small></button>
+</div></section>
 <details class="box"><summary>Recent spins</summary><p id="noHistory">Nothing opened yet.</p><ul id="log" class="log"></ul></details>
+</section>
+<section class="tutorial" id="tutorial" hidden aria-labelledby="lessonHeading">
+ <button type="button" class="back" id="lessonBack">‹ Arcade</button>
+ <div class="playhead"><div class="kicker" id="lessonTag"></div><h1 id="lessonHeading"></h1><p class="sub" id="lessonSubtitle"></p></div>
+ <div class="lessonPanel">
+  <div class="lessonArt" aria-hidden="true">
+   <svg id="lessonWheelArt" viewBox="0 0 300 116" fill="none"><rect x="5" y="18" width="290" height="78" rx="13" fill="#211321" stroke="currentColor" stroke-opacity=".48"/>
+    <rect x="24" y="30" width="69" height="54" rx="8" fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-opacity=".55"/><path d="M58 46l11 11-11 11-11-11z" stroke="currentColor" stroke-width="2"/>
+    <rect x="115" y="27" width="70" height="60" rx="8" fill="currentColor" fill-opacity=".24" stroke="currentColor" stroke-width="2"/><path d="M150 42l4 10 11 1-8 7 2 10-9-5-9 5 2-10-8-7 11-1z" fill="currentColor"/>
+    <rect x="207" y="30" width="69" height="54" rx="8" fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-opacity=".55"/><circle cx="242" cy="57" r="10" stroke="currentColor" stroke-width="2"/>
+    <path d="M143 11h14l-7 12zM143 104h14l-7-12z" fill="currentColor"/>
+   </svg>
+   <svg id="lessonCardsArt" viewBox="0 0 300 116" fill="none" hidden>
+    <rect x="-31" y="-42" width="62" height="84" rx="8" transform="translate(80 58) rotate(-13)" fill="#251926" stroke="currentColor" stroke-opacity=".65"/>
+    <rect x="-31" y="-42" width="62" height="84" rx="8" transform="translate(220 58) rotate(13)" fill="#251926" stroke="currentColor" stroke-opacity=".65"/>
+    <path d="M80 42l11 15-11 16-11-16zM220 42l11 15-11 16-11-16z" stroke="currentColor" stroke-width="2"/>
+    <rect x="117" y="10" width="66" height="95" rx="9" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="2"/>
+    <path d="M137 59l9 9 18-22" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="194" cy="29" r="9" fill="#ff97a8"/><path d="M194 18l3-6 6 3" stroke="#ff97a8" stroke-width="2" stroke-linecap="round"/>
+   </svg>
+  </div>
+  <ol class="lessonSteps" id="lessonSteps"></ol>
+ </div>
+ <button type="button" class="cta" id="lessonStart">Start game</button>
 </section>
 <section id="play" hidden>
 <button class="back" id="back">‹ Arcade</button>
@@ -121,6 +157,13 @@ html{background:#16090d}body{background:radial-gradient(ellipse at 48% -12%,#721
  <p class="rewardTier" id="cardRewardNote">Photo reward unlocked · demo preview only</p>
  <button type="button" class="cta rewardAgain" id="cardsContinue" autofocus>Play on</button>
 </dialog>
+<dialog class="reward goldGate" id="goldGate" aria-labelledby="goldGateTitle" aria-describedby="goldGateNote">
+ <p class="rewardLabel">Golden Wheel · Locked</p>
+ <div class="rewardStage" aria-hidden="true"><div class="rewardRays"></div><div class="rewardArt">🔒</div></div>
+ <h2 class="rewardTitle" id="goldGateTitle">Not enough Golden Tickets</h2>
+ <p class="rewardTier" id="goldGateNote"></p>
+ <button type="button" class="cta rewardAgain" id="goldGateClose" autofocus>Got it</button>
+</dialog>
 <script id="molly-catalog" type="application/json">{"standard":[{"limit":5000,"names":["Stockings","Bare feet","Armpits"]},{"limit":9000,"names":["Butt in panties","Pussy in panties"]},{"limit":9850,"names":["Boobs","BJ"]},{"limit":9999,"names":["Full nude"]},{"limit":10000,"names":["Golden Ticket"]}],"vip":[{"limit":5000,"names":["Tits pic","Nude Foot job video","Nude butt pic"]},{"limit":9000,"names":["Full nude pic","Bj video"]},{"limit":9850,"names":["Pussy pic","Dildo ride video"]},{"limit":9999,"names":["Custom video"]},{"limit":10000,"names":["Golden Ticket"]}],"femdom":[{"limit":5000,"names":["Stocking Pic","Feet Pic","Tip Prompt (Demo)","One Task"]},{"limit":8500,"names":["Start Challenge","Stop Challenge","Kneeling Pose"]},{"limit":9600,"names":["One Hard Task","Three Hard Tasks","Peach Pic"]},{"limit":9999,"names":["Extreme Task","Finale Challenge"]},{"limit":10000,"names":["Golden Ticket"]}]}</script>
 <script>
 'use strict';
@@ -141,7 +184,7 @@ function addPrizeContent(card,item){
 }
 const modes={standard:['01 / Classic','Wheel of Fortune','The original MollyGames prize pool.'],vip:['02 / VIP','VIP Wheel','A separate prize pool in the gold room.'],femdom:['03 / Challenges','Femdom Wheel','The challenge wheel, with demo-only outcomes.']};
 const $=id=>document.getElementById(id);
-const menu=$('menu'),play=$('play'),reel=$('reel'),spin=$('spin'),prizeGrid=$('prizeGrid'),cardsScreen=$('cardsScreen'),viewport=$('viewport'),result=$('result');
+const menu=$('menu'),play=$('play'),reel=$('reel'),spin=$('spin'),prizeGrid=$('prizeGrid'),cardsScreen=$('cardsScreen'),tutorial=$('tutorial'),viewport=$('viewport'),result=$('result');
 function highlightGold(on){viewport.classList.toggle('gold-win',on);result.classList.toggle('gold-win',on);}
 const storage='molly-arcade-demo-v1';
 let save={tickets:0,history:[],pending:null};
@@ -167,7 +210,7 @@ function refreshMenu(){
  $('noHistory').hidden=Boolean(save.history.length);
  $('log').replaceChildren(...save.history.slice(0,6).map(r=>{const li=el('li','');li.append(el('span',r.prize),el('small',r.mode==='vip'?'VIP':r.mode==='femdom'?'Femdom':'Classic'));return li;}));
 }
-function goHome(){if(busy)return;refreshMenu();play.hidden=true;cardsScreen.hidden=true;menu.hidden=false;}
+function goHome(){if(busy)return;refreshMenu();play.hidden=true;cardsScreen.hidden=true;tutorial.hidden=true;menu.hidden=false;}
 function open(which){
  if(busy||!Object.hasOwn(modes,which))return;
  mode=which;play.dataset.mode=mode;highlightGold(false);
@@ -177,7 +220,7 @@ function open(which){
   tile.dataset.prize=prize;return tile;
  })));
  $('dropCount').textContent=prizeGrid.children.length+' possible drops';
- menu.hidden=true;cardsScreen.hidden=true;play.hidden=false;paint();center(4);
+ menu.hidden=true;cardsScreen.hidden=true;tutorial.hidden=true;play.hidden=false;paint();center(4);
  $('result').textContent=save.pending?.mode===mode?'Tap to resume the saved spin.':'Ready to spin.';
 }
 async function playSpin(){
@@ -233,8 +276,8 @@ const vipCheckpoints=[
 ];
 let cardsVariant='standard';
 const cardModes={
- standard:{key:'cardsRound',last:5,tag:'04 / Survival',title:'Bomb Cards',rules:'Every safe card removes one item of Molly’s clothing. Pick a bomb and your round ends. Make it through all five levels to win.'},
- vip:{key:'vipCardsRound',last:6,tag:'05 / VIP Survival',title:'VIP Cards',rules:'Every safe card unlocks a VIP video reward. Pick a bomb and your round ends. Even the final level has two bombs.'}
+ standard:{key:'cardsRound',last:5,tag:'05 / Survival',title:'Bomb Cards',rules:'Every safe card removes one item of Molly’s clothing. Pick a bomb and your round ends. Make it through all five levels to win.'},
+ vip:{key:'vipCardsRound',last:6,tag:'06 / VIP Survival',title:'VIP Cards',rules:'Every safe card unlocks a VIP video reward. Pick a bomb and your round ends. Even the final level has two bombs.'}
 };
 function cardMode(){return cardModes[cardsVariant];}
 function cardRound(){return save[cardMode().key];}
@@ -260,7 +303,7 @@ function openCards(variant='standard'){
  cardsVariant=variant;const config=cardMode();cardsScreen.dataset.variant=variant;
  $('cardsTag').textContent=config.tag;$('cardsHeading').textContent=config.title;$('cardsRules').textContent=config.rules;
  if(!cardRound()){save[config.key]=newBoard(1);persist();}
- menu.hidden=true;play.hidden=true;cardsScreen.hidden=false;renderCards();
+ menu.hidden=true;play.hidden=true;tutorial.hidden=true;cardsScreen.hidden=false;renderCards();
 }
 function renderCards(){
  const round=cardRound(),done=round.outcome!=='ready';
@@ -298,10 +341,41 @@ $('cardsNext').addEventListener('click',()=>{
  $('cardsBoard').children[0].focus({preventScroll:true});
 });
 $('cardsBack').addEventListener('click',goHome);
-document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>{
- const key=b.dataset.open;
+const lessons={
+ standard:{theme:'classic',title:'Wheel of Fortune',subtitle:'The classic prize reel.',steps:['Tap Spin to start the reel.','The card under the pointer is your prize.','A Golden Ticket adds to your golden ticket counter.']},
+ vip:{theme:'gold',title:'VIP Wheel',subtitle:'A gold reel with its own prize pool.',steps:['Look through the VIP prizes below the reel.','Tap Spin and watch the card under the pointer.','Your result appears on a separate prize screen.']},
+ femdom:{theme:'purple',title:'Femdom Wheel',subtitle:'The challenge-themed reel.',steps:['The prize menu includes photos and challenge categories.','Tap Spin. The middle marker shows your result.','This preview does not send rewards or collect tips.']},
+ cards:{theme:'mint',title:'Bomb Cards',subtitle:'Take on five levels with three cards per turn.',isCards:true,steps:['Pick one of the three face-down cards.','A safe choice unlocks a photo reward in the demo. A bomb ends the round.','Continue to the next level or clear level five to win.']},
+ vip_cards:{theme:'gold',title:'VIP Cards',subtitle:'A six-level card run with a VIP reward pool.',isCards:true,steps:['Pick one card. A safe card unlocks the next VIP reward.','On levels four through six, two cards hide bombs.','Survive the sixth level to reach the Exclusive Finale.']}
+};
+let lessonMode='standard';const goldGate=$('goldGate');
+function showGoldGate(){
+ const balance=save.tickets;
+ $('goldGateTitle').textContent=balance<3?'Not enough Golden Tickets':'Golden Wheel is coming soon';
+ $('goldGateNote').textContent=balance<3?'You have '+balance+' / 3 Golden Tickets. The wheel stays locked.':'You have enough tickets, but this preview has no Golden Wheel game yet.';
+ if(!goldGate.open)goldGate.showModal();
+}
+$('goldGateClose').addEventListener('click',()=>goldGate.close());
+function openLesson(key){
+ if(busy)return;
+ if(key==='golden'){showGoldGate();return;}
+ if(!Object.hasOwn(lessons,key))return;
+ lessonMode=key;const lesson=lessons[key];tutorial.dataset.theme=lesson.theme;
+ $('lessonTag').textContent='How to play';$('lessonHeading').textContent=lesson.title;$('lessonSubtitle').textContent=lesson.subtitle;
+ $('lessonWheelArt').hidden=!!lesson.isCards;$('lessonCardsArt').hidden=!lesson.isCards;
+ // SVG does not consistently reflect the hidden property, unlike HTML elements.
+ $('lessonWheelArt').toggleAttribute('hidden',!!lesson.isCards);$('lessonCardsArt').toggleAttribute('hidden',!lesson.isCards);
+ $('lessonSteps').replaceChildren(...lesson.steps.map(line=>el('li',line)));
+ const existing=key==='cards'?save.cardsRound:key==='vip_cards'?save.vipCardsRound:null;
+ $('lessonStart').textContent=existing?'Continue game':'Start game';
+ menu.hidden=true;play.hidden=true;cardsScreen.hidden=true;tutorial.hidden=false;
+}
+$('lessonBack').addEventListener('click',goHome);
+$('lessonStart').addEventListener('click',()=>{
+ const key=lessonMode;
  if(key==='cards'||key==='vip_cards')openCards(key==='vip_cards'?'vip':'standard');else open(key);
-}));
+});
+document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>openLesson(b.dataset.open)));
 $('back').addEventListener('click',goHome);$('homeButton').addEventListener('click',goHome);spin.addEventListener('click',playSpin);
 refreshMenu();
 </script></body></html>
