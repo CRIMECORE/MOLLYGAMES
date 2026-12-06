@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#100b18"><title>MollyGames Arcade</title>
+<style>
+*{box-sizing:border-box} [hidden]{display:none!important}
+:root{color-scheme:dark;font-family:system-ui,sans-serif;color:#f7edf9;background:#100b18;--edge:#473354;--sub:#beadc8;--accent:#f8a0e9;--ink:#1c0e24}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#402044 0%,#190f23 45%,#100b18 72%);padding:22px 14px max(30px,env(safe-area-inset-bottom))}
+main{max-width:680px;margin:auto}button{font:inherit;cursor:pointer;color:inherit;text-align:inherit}button:focus-visible,summary:focus-visible{outline:2px solid #fff;outline-offset:3px}button:disabled{cursor:wait;opacity:.55}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0 15px}.brand{border:0;padding:0;background:none;font-weight:950;letter-spacing:-.045em;font-size:1.25rem}.tag,.kicker{font:750 .69rem system-ui;letter-spacing:.17em;text-transform:uppercase;color:#efb6ea}.tag{border:1px solid #6c4a70;border-radius:99px;padding:6px 8px;white-space:nowrap}
+.hero{padding:22px 0 18px}.hero h1,.playhead h1{font-size:clamp(2rem,9vw,4.3rem);line-height:.99;letter-spacing:-.07em;margin:8px 0 11px}.sub{color:var(--sub);line-height:1.45;margin:0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.mode{position:relative;isolation:isolate;overflow:hidden;min-height:164px;display:grid;justify-items:start;align-content:end;gap:5px;padding:14px;border:1px solid #915d9e;border-radius:18px;background:radial-gradient(circle at 90% 2%,#653967,#302038 52%,#201529);box-shadow:0 8px 24px #09060c88}.mode.vip{border-color:#806447;background:radial-gradient(circle at 92% 2%,#785239,#35252c 53%,#211725)}
+.mode strong{font-size:clamp(1.14rem,4vw,1.7rem);letter-spacing:-.045em}.mode small{color:#e1cbe1;font-size:.72rem}.coin{position:absolute;z-index:-1;top:6px;right:12px;font-size:3.5rem;opacity:.65;line-height:1;color:#f6aceb;text-shadow:0 0 19px #ec92ff}.vip .coin{color:#ffce7e;text-shadow:0 0 19px #ffb96f}
+.box{border:1px solid var(--edge);border-radius:15px;background:#21172b;margin-top:14px;padding:13px}.box h2{font-size:.94rem;margin:0 0 8px}.box p{margin:0;color:var(--sub);font-size:.83rem}.log{list-style:none;margin:0;padding:0}.log li{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #42334c;font-size:.82rem;overflow-wrap:anywhere}.log li:last-child{border-bottom:0}.log small{color:var(--sub);white-space:nowrap}
+.back{border:1px solid var(--edge);background:#1e1527;border-radius:9px;padding:8px 12px}.playhead{padding:17px 0 10px}.playhead h1{font-size:clamp(2rem,8vw,3.3rem)}#play[data-mode=vip]{--accent:#ffcf83;--ink:#291707;--edge:#73563c}#play .kicker{color:var(--accent)}
+.viewport{position:relative;isolation:isolate;overflow:hidden;border:1px solid var(--edge);border-radius:16px;background:#110c18;margin:15px 0 11px}.viewport:after{content:"";position:absolute;pointer-events:none;inset:0;background:linear-gradient(90deg,#100b17 0%,transparent 24% 76%,#100b17 100%)}.pin{position:absolute;z-index:2;left:50%;top:0;bottom:0;width:2px;background:var(--accent);box-shadow:0 0 12px var(--accent);transform:translateX(-50%);pointer-events:none}.pin:before,.pin:after{content:"";position:absolute;left:50%;transform:translateX(-50%);border:7px solid transparent}.pin:before{top:0;border-top-color:var(--accent)}.pin:after{bottom:0;border-bottom-color:var(--accent)}
+.reel{display:flex;gap:9px;padding:12px 0;width:max-content;will-change:transform}.card{flex:0 0 102px;width:102px;height:112px;background:linear-gradient(150deg,#31223d,#1d1529);border:1px solid var(--rarity);border-bottom-width:4px;border-radius:10px;display:grid;align-content:center;justify-items:center;text-align:center;padding:6px;overflow-wrap:anywhere}.card .icon{font-size:1.65rem;color:var(--rarity);line-height:1.1}.card b{font-size:.70rem}.card small{font-size:.57rem;color:var(--rarity);text-transform:uppercase;letter-spacing:.08em}.card.won{background:#4b3256;box-shadow:inset 0 0 0 2px var(--rarity)}
+.cta{min-height:49px;width:100%;border:0;border-radius:11px;background:var(--accent);color:var(--ink);font-weight:900;text-align:center}.result{min-height:2.8rem;text-align:center;margin:10px 0 0;color:#f7e6f6;overflow-wrap:anywhere}.tierRow{padding:8px 0;border-bottom:1px solid #44344e;font-size:.8rem}.tierRow:last-child{border:0}.tierRow span{color:var(--rarity);font-weight:800}.tierRow p{margin:3px 0;color:var(--sub)}summary{cursor:pointer;font-weight:750;font-size:.9rem}.footer{font-size:.75rem;color:var(--sub);text-align:center;margin:15px 0 0}
+@media(max-width:350px){body{padding-inline:11px}.grid{gap:8px}.mode{padding:10px;min-height:141px}.tag{letter-spacing:.04em}}
+</style></head>
+<body><main>
+<header class="top"><button class="brand" id="homeButton">MollyGames</button><span class="tag">Free preview · 18+</span></header>
+<section id="menu">
+<div class="hero"><div class="kicker">Arcade / Season 01</div><h1>Choose your wheel.</h1><p class="sub">Two reels. Five rarity tiers. One golden ticket.</p></div>
+<div class="grid"><button class="mode" data-open="standard"><span aria-hidden="true" class="coin">◉</span><span class="kicker">01 / CLASSIC</span><strong>Wheel of Fortune</strong><small>Open regular wheel ›</small></button><button class="mode vip" data-open="vip"><span aria-hidden="true" class="coin">✦</span><span class="kicker">02 / VIP</span><strong>VIP Wheel</strong><small>Open gold wheel ›</small></button></div>
+<div class="box"><h2>Golden tickets <span id="tickets">0</span> / 3</h2><p>Secret wheel is not part of this build. Demo tickets have no value.</p></div>
+<div class="box"><h2>Recent spins</h2><p id="noHistory">Nothing opened yet.</p><ul id="log" class="log"></ul></div>
+</section>
+<section id="play" hidden>
+<button class="back" id="back">‹ Arcade</button>
+<div class="playhead"><div class="kicker" id="modeTag"></div><h1 id="modeName"></h1><p class="sub" id="modeSub"></p></div>
+<div class="viewport" id="viewport" aria-hidden="true"><i class="pin"></i><div class="reel" id="reel"></div></div>
+<button class="cta" id="spin">Free demo spin</button><p class="result" id="result" role="status" aria-live="polite"></p>
+<details class="box" id="oddsBox"><summary>Prizes and drop rates</summary><div id="odds"></div></details>
+</section>
+<p class="footer">No payments. No real prizes awarded.</p>
+</main>
+<script id="molly-catalog" type="application/json">{"standard":[{"limit":5000,"names":["Stockings","Bare feet","Armpits"]},{"limit":9000,"names":["Butt in panties","Pussy in panties"]},{"limit":9850,"names":["Boobs","BJ"]},{"limit":9999,"names":["Full nude"]},{"limit":10000,"names":["Golden Ticket"]}],"vip":[{"limit":5000,"names":["Tits pic","Nude Foot job video","Nude butt pic"]},{"limit":9000,"names":["Full nude pic","Bj video"]},{"limit":9850,"names":["Pussy pic","Dildo ride video"]},{"limit":9999,"names":["Custom video"]},{"limit":10000,"names":["Golden Ticket"]}]}</script>
+<script>
+'use strict';
+const groups=JSON.parse(document.getElementById('molly-catalog').textContent);
+const tiers=['Common','Uncommon','Rare','Legendary','Golden Ticket'];
+const colors=['#bac1e4','#80d6af','#87caff','#e3a2ff','#ffd180'];
+const marks=['◇','✧','ϟ','♜','✦'];
+const modes={standard:['01 / Classic','Wheel of Fortune','The original MollyGames prize pool.'],vip:['02 / VIP','VIP Wheel','A separate prize pool in the gold room.']};
+const $=id=>document.getElementById(id);
+const menu=$('menu'),play=$('play'),reel=$('reel'),viewport=$('viewport'),spin=$('spin');
+const storage='molly-arcade-demo-v1';
+let save={tickets:0,history:[],pending:null};
+try{const past=JSON.parse(localStorage.getItem(storage));if(past&&Array.isArray(past.history)&&Number.isInteger(past.tickets))save=past;}catch{}
+function persist(){try{localStorage.setItem(storage,JSON.stringify(save));}catch{}}
+function rand(bound){const n=new Uint32Array(1);const top=0x100000000-(0x100000000%bound);do{crypto.getRandomValues(n);}while(n[0]>=top);return n[0]%bound;}
+function spinId(){return [...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');}
+function draw(mode){const roll=rand(10000),tier=groups[mode].findIndex(g=>roll<g.limit),names=groups[mode][tier].names;return {tier,prize:names[rand(names.length)]};}
+let mode='standard',centered=4,busy=false;
+const target=27;
+function el(tag,content,cls){const e=document.createElement(tag);if(cls)e.className=cls;e.textContent=content;return e;}
+function paint(win){
+ const items=groups[mode].flatMap((g,tier)=>g.names.map(prize=>({tier,prize})));
+ reel.replaceChildren(...Array.from({length:37},(_,i)=>{
+  const item=i===target&&win?win:items[(5*i+Math.floor(i/4))%items.length];
+  const card=el('div','','card');card.style.setProperty('--rarity',colors[item.tier]);
+  card.append(el('span',marks[item.tier],'icon'),el('b',item.prize),el('small',tiers[item.tier]));
+  return card;
+ }));
+}
+function offset(i){const card=reel.children[i];return 'translate3d('+(viewport.clientWidth/2-card.offsetLeft-card.offsetWidth/2)+'px,0,0)';}
+function center(i){centered=i;reel.style.transform=offset(i);}
+function refreshMenu(){
+ $('tickets').textContent=save.tickets;
+ $('noHistory').hidden=Boolean(save.history.length);
+ $('log').replaceChildren(...save.history.slice(0,6).map(r=>{const li=el('li','');li.append(el('span',r.prize),el('small',r.mode==='vip'?'VIP':'Classic'));return li;}));
+}
+function goHome(){if(busy)return;refreshMenu();play.hidden=true;menu.hidden=false;}
+function open(which){
+ if(busy||!Object.hasOwn(modes,which))return;
+ mode=which;play.dataset.mode=mode;
+ const [tag,name,sub]=modes[mode];$('modeTag').textContent=tag;$('modeName').textContent=name;$('modeSub').textContent=sub;
+ $('oddsBox').open=false;
+ let prev=0;
+ $('odds').replaceChildren(...groups[mode].map((g,i)=>{
+  const row=el('div','','tierRow');row.style.setProperty('--rarity',colors[i]);
+  row.append(el('span',tiers[i]+' · '+(g.limit-prev)/100+'%'),el('p',g.names.join(' · ')));
+  prev=g.limit;return row;
+ }));
+ menu.hidden=true;play.hidden=false;paint();center(4);
+ $('result').textContent=save.pending?.mode===mode?'Tap to resume the saved spin.':'Ready to spin.';
+}
+async function playSpin(){
+ if(busy)return;
+ busy=true;spin.disabled=true;$('back').disabled=true;$('homeButton').disabled=true;
+ const which=mode;
+ try{
+  if(save.pending&&save.pending.mode!==which){
+   const prior=save.pending;record(prior);persist();
+  }
+  const recordToPlay=save.pending||{id:spinId(),mode:which,...draw(which)};
+  save.pending=recordToPlay;persist();paint(recordToPlay);center(4);
+  $('result').textContent='Spinning…';
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&reel.animate){
+   const frames=[
+    {transform:offset(4),offset:0,easing:'cubic-bezier(.72,0,.62,1)'},
+    {transform:offset(6),offset:.14,easing:'cubic-bezier(.18,.44,.55,.94)'},
+    {transform:offset(24),offset:.66,easing:'cubic-bezier(.12,.8,.3,1)'},
+    {transform:offset(target),offset:1}
+   ];
+   const fx=reel.animate(frames,{duration:which==='vip'?3900:3450,fill:'forwards'});
+   try{await fx.finished;}finally{center(target);fx.cancel();}
+  }else center(target);
+  reel.children[target].classList.add('won');
+  record(recordToPlay);persist();
+  $('result').textContent=recordToPlay.prize+' · '+tiers[recordToPlay.tier];
+ }catch{$('result').textContent='Could not finish. Tap to retry the saved spin.';}
+ finally{busy=false;spin.disabled=false;$('back').disabled=false;$('homeButton').disabled=false;}
+}
+function record(r){
+ if(!save.history.some(x=>x.id===r.id)){save.history.unshift(r);save.history=save.history.slice(0,12);if(r.tier===4)save.tickets++;}
+ save.pending=null;
+}
+document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>open(b.dataset.open)));
+$('back').addEventListener('click',goHome);$('homeButton').addEventListener('click',goHome);spin.addEventListener('click',playSpin);
+if(window.ResizeObserver)new ResizeObserver(()=>{if(!busy&&!play.hidden&&reel.children.length)center(centered);}).observe(viewport);
+refreshMenu();
+</script></body></html>
