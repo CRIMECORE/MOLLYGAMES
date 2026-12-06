@@ -69,6 +69,8 @@ html{background:#16090d}body{background:radial-gradient(ellipse at 48% -12%,#721
 .pick.safe{border-color:#82d6bf}.pick.bomb{color:#ffd0d1;border-color:#ff8190;background:#4f2934}
 .pick.chosen{box-shadow:0 0 12px #acffee70}.pick.chosen.bomb{box-shadow:0 0 12px #ff819090}
 .cardsScreen .result{min-height:2.2rem}.cardsProgress{font-weight:720;color:#a6e7d3;font-size:.83rem;margin:10px 0 0}
+.cardReward{--reward:#a6e7d3;background:#162724}.cardReward .rewardTier{letter-spacing:.06em;line-height:1.35;text-transform:none}
+.cardReward .rewardStage{min-height:116px}.cardReward .rewardArt{width:76px;height:76px;font-size:2.45rem}.cardReward .rewardTitle{font-size:clamp(1.22rem,5vw,1.67rem)}
 </style></head>
 <body><main>
 <header class="top"><button class="brand" id="homeButton">MollyGames</button><div class="wallet"><span class="ticket gold" title="Golden tickets" aria-label="Golden tickets"><svg viewBox="0 0 24 18" fill="none" aria-hidden="true" focusable="false"><path d="M3 2.5h18v4a2.5 2.5 0 0 0 0 5v4H3v-4a2.5 2.5 0 0 0 0-5z" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M16 5v1m0 2.5v1m0 2.5v1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="m9 5.6.9 2 2.2.2-1.7 1.4.5 2.1L9 10.2l-1.9 1.1.5-2.1-1.7-1.4 2.2-.2z" fill="currentColor"/></svg><span><span class="value" id="tickets">0</span><span class="cap">/3</span></span></span><span class="ticket blue" title="Game access tickets · preview counter" aria-label="Game access tickets, preview counter"><svg viewBox="0 0 24 18" fill="none" aria-hidden="true" focusable="false"><path d="M3 2.5h18v4a2.5 2.5 0 0 0 0 5v4H3v-4a2.5 2.5 0 0 0 0-5z" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M16 5v1m0 2.5v1m0 2.5v1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="m9 5.6.9 2 2.2.2-1.7 1.4.5 2.1L9 10.2l-1.9 1.1.5-2.1-1.7-1.4 2.2-.2z" fill="currentColor"/></svg><span><span class="value" id="accessTickets">0</span><span class="cap">/100</span></span></span></div></header>
@@ -91,7 +93,7 @@ html{background:#16090d}body{background:radial-gradient(ellipse at 48% -12%,#721
 </section>
 <section id="cardsScreen" class="cardsScreen" hidden aria-labelledby="cardsHeading">
 <button type="button" class="back" id="cardsBack">‹ Arcade</button>
-<div class="playhead"><div class="kicker">04 / Survival</div><h1 id="cardsHeading">Bomb Cards</h1><p class="sub">Pick a safe card and survive five levels.</p><p class="cardsProgress" id="cardsProgress"></p></div>
+<div class="playhead"><div class="kicker">04 / Survival</div><h1 id="cardsHeading">Bomb Cards</h1><p class="sub">Every safe card removes one item of Molly’s clothing. Pick a bomb and your round ends. Make it through all five levels to win.</p><p class="cardsProgress" id="cardsProgress"></p></div>
 <div class="board" id="cardsBoard" aria-label="Choose one of three cards"></div>
 <p id="cardsResult" class="result" role="status" aria-live="polite"></p>
 <button type="button" class="cta" id="cardsNext" hidden>Next level</button>
@@ -104,6 +106,14 @@ html{background:#16090d}body{background:radial-gradient(ellipse at 48% -12%,#721
  <div class="rewardStage" aria-hidden="true"><div class="rewardRays"></div><div class="rewardArt" id="rewardArt"></div></div>
  <h2 class="rewardTitle" id="rewardTitle"></h2><p class="rewardTier" id="rewardTier"></p>
  <button type="button" class="cta rewardAgain" id="rewardAgain" autofocus>Play again</button>
+</dialog>
+<dialog class="reward cardReward" id="cardReward" aria-labelledby="cardRewardTitle" aria-describedby="cardRewardNote">
+ <p class="rewardLabel">You picked a safe card</p>
+ <div class="rewardStage" aria-hidden="true"><div class="rewardRays"></div><div class="rewardArt" id="cardRewardArt"></div></div>
+ <h2 class="rewardTitle" id="cardRewardTitle">Congrats!</h2>
+ <p id="cardRewardText"></p>
+ <p class="rewardTier" id="cardRewardNote">Photo reward unlocked · demo preview only</p>
+ <button type="button" class="cta rewardAgain" id="cardsContinue" autofocus>Play on</button>
 </dialog>
 <script id="molly-catalog" type="application/json">{"standard":[{"limit":5000,"names":["Stockings","Bare feet","Armpits"]},{"limit":9000,"names":["Butt in panties","Pussy in panties"]},{"limit":9850,"names":["Boobs","BJ"]},{"limit":9999,"names":["Full nude"]},{"limit":10000,"names":["Golden Ticket"]}],"vip":[{"limit":5000,"names":["Tits pic","Nude Foot job video","Nude butt pic"]},{"limit":9000,"names":["Full nude pic","Bj video"]},{"limit":9850,"names":["Pussy pic","Dildo ride video"]},{"limit":9999,"names":["Custom video"]},{"limit":10000,"names":["Golden Ticket"]}],"femdom":[{"limit":5000,"names":["Stocking Pic","Feet Pic","Tip Prompt (Demo)","One Task"]},{"limit":8500,"names":["Start Challenge","Stop Challenge","Kneeling Pose"]},{"limit":9600,"names":["One Hard Task","Three Hard Tasks","Peach Pic"]},{"limit":9999,"names":["Extreme Task","Finale Challenge"]},{"limit":10000,"names":["Golden Ticket"]}]}</script>
 <script>
@@ -211,6 +221,16 @@ function record(r){
  save.pending=null;
 }
 const checkpoints=['shoes 👟','socks 🧦','T-shirt 👕','skirt 👗','bra 👙'];
+const cardReward=$('cardReward'),cardRewardIcons=['👟','🧦','👕','👗','👙'];
+function showCardReward(round){
+ const index=round.level-1;
+ $('cardRewardArt').textContent=cardRewardIcons[index];
+ $('cardRewardTitle').textContent=round.outcome==='win'?'Congrats! You won!':'Congrats! You guessed right!';
+ $('cardRewardText').textContent='Molly took off her '+checkpoints[index]+'.';
+ if(!cardReward.open)cardReward.showModal();
+}
+$('cardsContinue').addEventListener('click',()=>cardReward.close());
+cardReward.addEventListener('close',()=>{$('cardsNext').focus({preventScroll:true});});
 function newBoard(level){
  const solo=rand(3);
  return {level,bombs:level<=3?[solo]:[0,1,2].filter(i=>i!==solo),chosen:null,outcome:'ready'};
@@ -246,7 +266,9 @@ function renderCards(){
 function pickCard(i){
  const round=save.cardsRound;if(!round||round.outcome!=='ready'||i<0||i>2)return;
  round.chosen=i;round.outcome=round.bombs.includes(i)?'loss':round.level===5?'win':'safe';
- persist();renderCards();$('cardsNext').focus({preventScroll:true});
+ persist();renderCards();
+ if(round.outcome==='safe'||round.outcome==='win')showCardReward(round);
+ else $('cardsNext').focus({preventScroll:true});
 }
 $('cardsNext').addEventListener('click',()=>{
  const round=save.cardsRound;if(!round||round.outcome==='ready')return;
