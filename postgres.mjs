@@ -20,6 +20,9 @@ export function createStore(pool){
   CREATE INDEX IF NOT EXISTS mollygames_v2_players_username ON mollygames_v2.players(username);
   CREATE TABLE IF NOT EXISTS mollygames_v2.owner(
    key TEXT PRIMARY KEY, user_id TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS mollygames_v2.audit_outbox(
+   id BIGSERIAL PRIMARY KEY, body TEXT NOT NULL, retry_after TIMESTAMPTZ NOT NULL DEFAULT now()
   );`);
  }
  async function register(id,username){
@@ -29,12 +32,17 @@ export function createStore(pool){
  }
  const read=async id=>(await q('SELECT state,revision FROM mollygames_v2.players WHERE id=$1',[id])).rows[0];
  async function state(id){const r=await read(id);if(!r)throw new GameError('Open the app first.');return publicState(r.state);}
- async function change(id,work){
+ async function change(id,work,withEvent=false){
   for(let i=0;i<12;i++){
    const row=await read(id);if(!row)throw new GameError('Open the app first.');
-   const past=JSON.stringify(row.state), result=work(row.state), next=JSON.stringify(row.state);
+   const past=JSON.stringify(row.state),out=work(row.state),next=JSON.stringify(row.state);
+   const result=withEvent?out.result:out,event=withEvent?out.event:null;
    if(next===past)return result;
-   const updated=await q('UPDATE mollygames_v2.players SET state=$2,revision=revision+1 WHERE id=$1 AND revision=$3',[id,next,row.revision]);
+   const updated=event
+    ?await q(`WITH updated AS (
+      UPDATE mollygames_v2.players SET state=$2,revision=revision+1 WHERE id=$1 AND revision=$3 RETURNING id
+     ) INSERT INTO mollygames_v2.audit_outbox(body) SELECT $4 FROM updated`,[id,next,row.revision,event])
+    :await q('UPDATE mollygames_v2.players SET state=$2,revision=revision+1 WHERE id=$1 AND revision=$3',[id,next,row.revision]);
    if(updated.rowCount===1)return result;
   }
   throw new GameError('The balance is busy. Please retry the same action.');
@@ -48,6 +56,23 @@ export function createStore(pool){
  }
  async function owner(){return(await q("SELECT user_id FROM mollygames_v2.owner WHERE key='owner'")).rows[0]?.user_id;}
  async function claim(id){return(await q("INSERT INTO mollygames_v2.owner VALUES('owner',$1) ON CONFLICT(key) DO NOTHING",[id])).rowCount===1;}
- return {init,register,state,change,resolveTarget,owner,claim};
+ async function sendAudit(send){
+  const client=await pool.connect();
+  try{
+   await client.query('BEGIN');
+   const {rows:[item]}=await client.query('SELECT id,body FROM mollygames_v2.audit_outbox WHERE retry_after<=now() ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED');
+   if(item){
+    try{await send(item.body);}
+    catch(e){
+     await client.query("UPDATE mollygames_v2.audit_outbox SET retry_after=now()+interval '2 minutes' WHERE id=$1",[item.id]);
+     await client.query('COMMIT');throw e;
+    }
+    await client.query('DELETE FROM mollygames_v2.audit_outbox WHERE id=$1',[item.id]);
+   }
+   await client.query('COMMIT');return Boolean(item);
+  }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}
+  finally{client.release();}
+ }
+ return {init,register,state,change,resolveTarget,owner,claim,sendAudit};
 }
 export function connectDatabase(value,certificate){const pool=new Pool(poolOptions(value,certificate));return {pool,store:createStore(pool)};}
