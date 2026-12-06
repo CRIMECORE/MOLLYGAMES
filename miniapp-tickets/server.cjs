@@ -119,6 +119,7 @@ function buildServer({store,token='',secret='',admins=[],local=false,sendReply=n
  return createServer(async (req,res)=>{
   function json(code,value){res.writeHead(code,{...header,'content-type':'application/json; charset=utf-8'});res.end(JSON.stringify(value));}
   try{
+   if(req.method==='GET'&&req.url==='/health')return json(200,{ok:true,service:'mollygames-arcade-staging'});
    if(req.method==='GET'&&req.url==='/'){res.writeHead(200,{...header,'content-type':'text/html; charset=utf-8'});return res.end(launchPage);}
    if(req.method==='POST'&&req.url==='/telegram/webhook'&&!local){
     if(!same(req.headers['x-telegram-bot-api-secret-token'],secret))throw failure(403,'Forbidden');
