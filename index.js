@@ -30,6 +30,25 @@ async function input(req){
  for await(const x of req){s+=x;if(s.length>16000)throw bad(413,'Request too large.');}
  try{return JSON.parse(s);}catch{throw bad(400,'Invalid JSON.');}
 }
+const auditModes={standard:'Classic Wheel',vip:'VIP Wheel',femdom:'Femdom Wheel',cards:'Bomb Cards',vip_cards:'VIP Cards'};
+const auditRewards={cards:['Shoes','Socks','T-shirt','Skirt','Bra'],vip_cards:['Opening Scene','VIP Close-up','Special Scene','VIP Feature','Encore','Exclusive Finale']};
+export function auditOutcome(u,data,operation,previous,result){
+ const who=(normalizeUsername(u.username)?'@'+u.username+' · ':'')+'ID '+uid(u);
+ const title=auditModes[data.mode];
+ if(!title)return null;
+ if(operation==='spin'&&result.result)return '🎡 '+title+'\n'+who+'\nPrize: '+result.result.prize;
+ if(operation!=='cards'||!auditRewards[data.mode]||!result.round)return null;
+ const {round}=result;
+ if(round.id!==previous?.id&&round.outcome==='ready')return '🃏 '+title+'\n'+who+'\nRound started';
+ if(data.act!=='pick')return null;
+ if(round.outcome==='loss')return '💣 '+title+'\n'+who+'\nLevel '+round.level+' / card '+(round.chosen+1)+': bomb';
+ const reward=auditRewards[data.mode][round.level-1];
+ if(reward&&(round.outcome==='safe'||round.outcome==='win'))
+  return '🃏 '+title+'\n'+who+'\nLevel '+round.level+' / card '+(round.chosen+1)+': '+reward+(round.outcome==='win'?' · round completed':'');
+ return null;
+}
+const normalizeUsername=v=>typeof v==='string'&&/^[A-Za-z0-9_]{1,32}$/.test(v);
+
 export function buildHttp(store,token){
  const headers={'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'};
  return createServer(async(req,res)=>{
@@ -49,7 +68,11 @@ export function buildHttp(store,token){
      if(!['standard','vip','femdom'].includes(data?.mode))throw bad(400,'Invalid game.');
      const state=await store.state(id);if(!state.balances[data.mode])throw bad(409,'NO_TICKETS');return json(200,state);
     }
-    return json(200,await store.change(id,p=>mutation(p,{...data,operation,nonce:data?.op})));
+    return json(200,await store.change(id,p=>{
+     const replay=Object.hasOwn(p.receipts,data?.op),previous=p.rounds[data?.mode];
+     const result=mutation(p,{...data,operation,nonce:data?.op});
+     return {result,event:replay?null:auditOutcome(u,data,operation,previous,result)};
+    },true));
    }
    return json(404,{error:'Not found.'});
   }catch(e){
@@ -127,6 +150,15 @@ async function main(){
  }
  const signal=new AbortController();
  for(const sig of ['SIGTERM','SIGINT'])process.once(sig,()=>{signal.abort();server.close();});
+ const auditWorker=(async()=>{
+  while(!signal.signal.aborted){
+   try{
+    const owner=await store.owner();
+    if(!owner||!await store.sendAudit(text=>api('sendMessage',{chat_id:owner,text})))
+     await sleep(3000,undefined,{signal:signal.signal});
+   }catch(e){if(!signal.signal.aborted){console.warn('Admin result notification will retry.');await sleep(3000);}}
+  }
+ })();
  let offset=0;
  while(!signal.signal.aborted){
   try{
@@ -141,6 +173,7 @@ async function main(){
    await sleep(2000);
   }
  }
+ await auditWorker;
  await pool.end();
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(e=>{console.error(e.message);process.exitCode=1;});
