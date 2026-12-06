@@ -1,0 +1,11 @@
+{
+  "name": "mollygames-telegram-serverless",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "node deploy.cjs"
+  },
+  "devDependencies": {
+    "@tgcloud/cli": "0.2.0"
+  }
+}
