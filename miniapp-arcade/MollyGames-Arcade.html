@@ -15,21 +15,31 @@ main{max-width:680px;margin:auto}button{font:inherit;cursor:pointer;color:inheri
 .reel{display:flex;gap:9px;padding:12px 0;width:max-content;will-change:transform}.card{flex:0 0 102px;width:102px;height:112px;background:linear-gradient(150deg,#31223d,#1d1529);border:1px solid var(--rarity);border-bottom-width:4px;border-radius:10px;display:grid;align-content:center;justify-items:center;text-align:center;padding:6px;overflow-wrap:anywhere}.card .icon{font-size:1.65rem;color:var(--rarity);line-height:1.1}.card b{font-size:.70rem}.card small{font-size:.57rem;color:var(--rarity);text-transform:uppercase;letter-spacing:.08em}.card.won{background:#4b3256;box-shadow:inset 0 0 0 2px var(--rarity)}
 .cta{min-height:49px;width:100%;border:0;border-radius:11px;background:var(--accent);color:var(--ink);font-weight:900;text-align:center}.result{min-height:2.8rem;text-align:center;margin:10px 0 0;color:#f7e6f6;overflow-wrap:anywhere}.tierRow{padding:8px 0;border-bottom:1px solid #44344e;font-size:.8rem}.tierRow:last-child{border:0}.tierRow span{color:var(--rarity);font-weight:800}.tierRow p{margin:3px 0;color:var(--sub)}summary{cursor:pointer;font-weight:750;font-size:.9rem}.footer{font-size:.75rem;color:var(--sub);text-align:center;margin:15px 0 0}
 @media(max-width:350px){body{padding-inline:11px}.grid{gap:8px}.mode{padding:10px;min-height:141px}.tag{letter-spacing:.04em}}
+:root{color:#f0eced;background:#121113;--edge:#3b3639;--sub:#b9afb5;--accent:#ede7e9;--ink:#1b1619}
+body{background:#121113}.top{border-bottom:1px solid #3b3639}.brand{font-size:.83rem;letter-spacing:.14em;text-transform:uppercase;font-weight:760}.tag{border:0;padding:0;color:var(--sub)}
+.hero h1,.playhead h1{font-weight:690}.hero{padding-top:28px}.grid{display:grid;grid-template-columns:1fr;gap:0;overflow:hidden;border:1px solid #423d40;border-radius:11px;background:#191719}
+.mode,.mode.vip{isolation:auto;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-content:center;align-items:center;gap:10px;min-height:62px;padding:12px 15px;border:0;border-radius:0;box-shadow:none;background:none}.mode+.mode{border-top:1px solid #423d40}.mode:hover,.mode.vip:hover{background:#242024}.mode strong{font-size:1rem;font-weight:650;letter-spacing:0}.arrow{grid-column:3;color:var(--sub);font-size:1.35rem}.vipTag{color:#e2c18a;border:1px solid #65523a;border-radius:4px;padding:3px 5px;font-size:.65rem;letter-spacing:.08em}
+.ticket-line{display:flex;justify-content:space-between;color:var(--sub);font-size:.82rem;padding:13px 2px 0}.ticket-line strong{color:#e2c18a;font-weight:650}.box{border:0;border-top:1px solid #423d40;background:none;border-radius:0;padding:12px 0 0}.box p{margin-top:7px}
+#play[data-mode=vip]{--accent:#dec190;--ink:#21180e;--edge:#5e4c37}.back{border:0;padding:8px 0;background:none;color:var(--sub)}.viewport{background:#141315;border-radius:10px}.viewport:after{background:linear-gradient(90deg,#141315,transparent 24% 76%,#141315)}.pin{width:1px;box-shadow:none}
+.reel{position:relative;left:50%}.card{background:#211f22;border:1px solid #554e53;border-radius:8px}.card .icon,.card small{color:var(--sub)}.card.won{background:#2b272c;border-color:var(--rarity);box-shadow:inset 0 -2px 0 var(--rarity)}.card.won .icon,.card.won small{color:var(--rarity)}.cta{border-radius:8px}
 </style></head>
 <body><main>
 <header class="top"><button class="brand" id="homeButton">MollyGames</button><span class="tag">Free preview · 18+</span></header>
 <section id="menu">
-<div class="hero"><div class="kicker">Arcade / Season 01</div><h1>Choose your wheel.</h1><p class="sub">Two reels. Five rarity tiers. One golden ticket.</p></div>
-<div class="grid"><button class="mode" data-open="standard"><span aria-hidden="true" class="coin">◉</span><span class="kicker">01 / CLASSIC</span><strong>Wheel of Fortune</strong><small>Open regular wheel ›</small></button><button class="mode vip" data-open="vip"><span aria-hidden="true" class="coin">✦</span><span class="kicker">02 / VIP</span><strong>VIP Wheel</strong><small>Open gold wheel ›</small></button></div>
-<div class="box"><h2>Golden tickets <span id="tickets">0</span> / 3</h2><p>Secret wheel is not part of this build. Demo tickets have no value.</p></div>
-<div class="box"><h2>Recent spins</h2><p id="noHistory">Nothing opened yet.</p><ul id="log" class="log"></ul></div>
+<div class="hero"><h1>Arcade</h1><p class="sub">Choose a wheel.</p></div>
+<div class="grid">
+<button class="mode" data-open="standard"><strong>Wheel of Fortune</strong><span class="arrow" aria-hidden="true">›</span></button>
+<button class="mode vip" data-open="vip"><strong>VIP Wheel</strong><span class="vipTag" aria-hidden="true">VIP</span><span class="arrow" aria-hidden="true">›</span></button>
+</div>
+<div class="ticket-line"><span>Golden tickets</span><strong><span id="tickets">0</span> / 3</strong></div>
+<details class="box"><summary>Recent spins</summary><p id="noHistory">Nothing opened yet.</p><ul id="log" class="log"></ul></details>
 </section>
 <section id="play" hidden>
 <button class="back" id="back">‹ Arcade</button>
 <div class="playhead"><div class="kicker" id="modeTag"></div><h1 id="modeName"></h1><p class="sub" id="modeSub"></p></div>
 <div class="viewport" id="viewport" aria-hidden="true"><i class="pin"></i><div class="reel" id="reel"></div></div>
-<button class="cta" id="spin">Free demo spin</button><p class="result" id="result" role="status" aria-live="polite"></p>
-<details class="box" id="oddsBox"><summary>Prizes and drop rates</summary><div id="odds"></div></details>
+<button class="cta" id="spin">Spin</button><p class="result" id="result" role="status" aria-live="polite"></p>
+<details class="box" id="oddsBox"><summary>Prize list</summary><div id="odds"></div></details>
 </section>
 <p class="footer">No payments. No real prizes awarded.</p>
 </main>
@@ -38,11 +48,11 @@ main{max-width:680px;margin:auto}button{font:inherit;cursor:pointer;color:inheri
 'use strict';
 const groups=JSON.parse(document.getElementById('molly-catalog').textContent);
 const tiers=['Common','Uncommon','Rare','Legendary','Golden Ticket'];
-const colors=['#bac1e4','#80d6af','#87caff','#e3a2ff','#ffd180'];
+const colors=['#c4bdc2','#8eb7dc','#cb9bdd','#f29a9d','#e6bf7d'];
 const marks=['◇','✧','ϟ','♜','✦'];
 const modes={standard:['01 / Classic','Wheel of Fortune','The original MollyGames prize pool.'],vip:['02 / VIP','VIP Wheel','A separate prize pool in the gold room.']};
 const $=id=>document.getElementById(id);
-const menu=$('menu'),play=$('play'),reel=$('reel'),viewport=$('viewport'),spin=$('spin');
+const menu=$('menu'),play=$('play'),reel=$('reel'),spin=$('spin');
 const storage='molly-arcade-demo-v1';
 let save={tickets:0,history:[],pending:null};
 try{const past=JSON.parse(localStorage.getItem(storage));if(past&&Array.isArray(past.history)&&Number.isInteger(past.tickets))save=past;}catch{}
@@ -50,7 +60,7 @@ function persist(){try{localStorage.setItem(storage,JSON.stringify(save));}catch
 function rand(bound){const n=new Uint32Array(1);const top=0x100000000-(0x100000000%bound);do{crypto.getRandomValues(n);}while(n[0]>=top);return n[0]%bound;}
 function spinId(){return [...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');}
 function draw(mode){const roll=rand(10000),tier=groups[mode].findIndex(g=>roll<g.limit),names=groups[mode][tier].names;return {tier,prize:names[rand(names.length)]};}
-let mode='standard',centered=4,busy=false;
+let mode='standard',busy=false;
 const target=27;
 function el(tag,content,cls){const e=document.createElement(tag);if(cls)e.className=cls;e.textContent=content;return e;}
 function paint(win){
@@ -62,8 +72,8 @@ function paint(win){
   return card;
  }));
 }
-function offset(i){const card=reel.children[i];return 'translate3d('+(viewport.clientWidth/2-card.offsetLeft-card.offsetWidth/2)+'px,0,0)';}
-function center(i){centered=i;reel.style.transform=offset(i);}
+function offset(i){const card=reel.children[i];return 'translate3d('+(-card.offsetLeft-card.offsetWidth/2)+'px,0,0)';}
+function center(i){reel.style.transform=offset(i);}
 function refreshMenu(){
  $('tickets').textContent=save.tickets;
  $('noHistory').hidden=Boolean(save.history.length);
@@ -75,11 +85,10 @@ function open(which){
  mode=which;play.dataset.mode=mode;
  const [tag,name,sub]=modes[mode];$('modeTag').textContent=tag;$('modeName').textContent=name;$('modeSub').textContent=sub;
  $('oddsBox').open=false;
- let prev=0;
  $('odds').replaceChildren(...groups[mode].map((g,i)=>{
   const row=el('div','','tierRow');row.style.setProperty('--rarity',colors[i]);
-  row.append(el('span',tiers[i]+' · '+(g.limit-prev)/100+'%'),el('p',g.names.join(' · ')));
-  prev=g.limit;return row;
+  row.append(el('span',tiers[i]),el('p',g.names.join(' · ')));
+  return row;
  }));
  menu.hidden=true;play.hidden=false;paint();center(4);
  $('result').textContent=save.pending?.mode===mode?'Tap to resume the saved spin.':'Ready to spin.';
@@ -96,13 +105,11 @@ async function playSpin(){
   save.pending=recordToPlay;persist();paint(recordToPlay);center(4);
   $('result').textContent='Spinning…';
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&reel.animate){
-   const frames=[
-    {transform:offset(4),offset:0,easing:'cubic-bezier(.72,0,.62,1)'},
-    {transform:offset(6),offset:.14,easing:'cubic-bezier(.18,.44,.55,.94)'},
-    {transform:offset(24),offset:.66,easing:'cubic-bezier(.12,.8,.3,1)'},
-    {transform:offset(target),offset:1}
-   ];
-   const fx=reel.animate(frames,{duration:which==='vip'?3900:3450,fill:'forwards'});
+   const fx=reel.animate(
+    [{transform:offset(4)},{transform:offset(target)}],
+    {duration:which==='vip'?3850:3450,easing:'cubic-bezier(.38,0,.18,1)',fill:'forwards'}
+   );
+   // Commit the same transform before clearing the animation.
    try{await fx.finished;}finally{center(target);fx.cancel();}
   }else center(target);
   reel.children[target].classList.add('won');
@@ -117,6 +124,5 @@ function record(r){
 }
 document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>open(b.dataset.open)));
 $('back').addEventListener('click',goHome);$('homeButton').addEventListener('click',goHome);spin.addEventListener('click',playSpin);
-if(window.ResizeObserver)new ResizeObserver(()=>{if(!busy&&!play.hidden&&reel.children.length)center(centered);}).observe(viewport);
 refreshMenu();
 </script></body></html>
