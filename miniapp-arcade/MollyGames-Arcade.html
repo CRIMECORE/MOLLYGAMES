@@ -24,28 +24,32 @@ html{background:#16090d}body{background:radial-gradient(ellipse at 48% -12%,#721
 .box{background:#331722;border-color:#5a333e}.log li{border-color:#5a333e}#play[data-mode=vip]{--accent:#ffd18f;--ink:#291608;--edge:#81553c}.back{background:#30151e}.viewport{background:#1c0e15}.viewport:after{background:linear-gradient(90deg,#1c0e15,transparent 24% 76%,#1c0e15)}.pin{box-shadow:0 0 10px var(--accent)}
 .reel{position:relative;left:50%}.card{background:linear-gradient(155deg,#421e2b,#241019);border:1px solid #70404c}.card .icon,.card small{color:var(--sub)}.card.won{background:#472331;border-color:var(--rarity);box-shadow:inset 0 -2px 0 var(--rarity)}.card.won .icon,.card.won small{color:var(--rarity)}
 @media(max-width:350px){.wallet{gap:8px}.ticket svg{width:19px}.brand{font-size:1.12rem}}
-/* Rarity tints are intentionally subtle; a win gets the stronger halo. */
-.card{
- background:linear-gradient(155deg,#41202b,#25121b);
- background:linear-gradient(155deg,color-mix(in srgb,var(--rarity) 23%,#311220),#25121b);
- border-color:color-mix(in srgb,var(--rarity) 66%,#4b2430);
- box-shadow:0 0 9px color-mix(in srgb,var(--rarity) 23%,transparent),inset 0 -2px 0 color-mix(in srgb,var(--rarity) 65%,transparent);
-}
-.card .icon{color:inherit;font-size:1.7rem;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--rarity) 53%,transparent))}
-.card small{color:var(--rarity)}
-.card.won{border-color:var(--rarity);background:color-mix(in srgb,var(--rarity) 25%,#331321);box-shadow:0 0 16px color-mix(in srgb,var(--rarity) 52%,transparent),inset 0 -2px 0 var(--rarity)}
+/* Dark card faces isolate rarity colors from the red arcade backdrop. */
+.arcadeHero{padding:30px 0 24px}.arcadeHero h1{margin:0;font-size:clamp(2.1rem,10vw,4.9rem);letter-spacing:-.071em;font-weight:930;line-height:.9;color:#fff4f0;text-shadow:0 2px 17px #fc8e842a}
+.arcadeHero h1 span{color:#ffcabc}
+.card,.prizeTile{background:#18141b;color:#fff7f7;border:1px solid var(--rarity);border-bottom-width:3px}
+.card{background:linear-gradient(155deg,color-mix(in srgb,var(--rarity) 22%,#161018),#17141a 70%);box-shadow:0 0 9px color-mix(in srgb,var(--rarity) 40%,transparent)}
+.card .icon{font-size:1.7rem;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--rarity) 58%,transparent))}
+.card small,.prizeTile small{color:var(--rarity);font-weight:820;opacity:1}
+.card.won{background:color-mix(in srgb,var(--rarity) 33%,#18121a);border-color:var(--rarity);box-shadow:0 0 14px color-mix(in srgb,var(--rarity) 58%,transparent)}
 .prizes{margin-top:14px;text-align:left}.prizesHead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 9px}
 .prizesHead h2{font-size:1rem;margin:0;font-weight:780}.prizesHead span{color:var(--sub);font-size:.72rem}
 .prizeGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0;padding:0;list-style:none}
-.prizeTile{display:grid;align-content:start;grid-template-rows:25px 1fr auto;gap:2px;min-height:89px;padding:7px 5px;text-align:center;border-radius:8px;border:1px solid #7b435a;border-color:color-mix(in srgb,var(--rarity) 52%,#5b273a);background:#381b27;background:linear-gradient(150deg,color-mix(in srgb,var(--rarity) 16%,#3c1627),#29131c);overflow-wrap:anywhere}
-.prizeTile .icon{font-size:1.22rem;line-height:1.12;filter:drop-shadow(0 0 3px color-mix(in srgb,var(--rarity) 45%,transparent))}.prizeTile b{color:#fff0f4;font-size:.72rem;line-height:1.13}.prizeTile small{color:var(--rarity);font-size:.57rem;text-transform:uppercase;letter-spacing:.04em}.prizeTile.found{border-color:var(--rarity);box-shadow:inset 0 -2px 0 var(--rarity),0 0 8px color-mix(in srgb,var(--rarity) 30%,transparent)}
+.prizeTile{display:grid;align-content:start;grid-template-rows:25px 1fr auto;gap:2px;min-height:89px;padding:7px 5px;text-align:center;border-radius:8px;overflow-wrap:anywhere}
+.prizeTile .icon{font-size:1.22rem;line-height:1.12}.prizeTile b{color:#fff0f4;font-size:.72rem;line-height:1.13}.prizeTile small{font-size:.58rem;text-transform:uppercase;letter-spacing:.04em}
+.prizeTile.found{box-shadow:inset 0 0 0 1px var(--rarity),0 0 8px color-mix(in srgb,var(--rarity) 65%,transparent)}
+.card[data-rarity="gold"],.prizeTile[data-rarity="gold"]{background:linear-gradient(145deg,#543509,#201606 75%);border-color:#ffd268}
+.card[data-rarity="gold"]{box-shadow:0 0 14px #ffc13a95,inset 0 0 10px #ffc13a35}
+.card[data-rarity="gold"].won{background:linear-gradient(150deg,#ffe7a4,#ffbf3b 52%,#d9850e);color:#241504;border-color:#fff4bf;box-shadow:0 0 23px #ffd45ce5,inset 0 0 0 1px #fff4bf}
+.card[data-rarity="gold"].won small{color:#382104}
+.viewport.gold-win{border-color:#ffd56a;box-shadow:0 0 16px #fbb63477}.viewport.gold-win .pin{background:#fff0a6;box-shadow:0 0 9px #ffd836}.viewport.gold-win .pin:before{border-top-color:#fff0a6}
+.result.gold-win{min-height:2.8rem;display:grid;place-items:center;border-radius:8px;background:linear-gradient(100deg,#ffd469,#fff0ab,#ecad39);color:#261805;font-weight:950;letter-spacing:.09em;text-transform:uppercase;box-shadow:0 0 14px #edaa4c75}
 @media(min-width:540px){.prizeGrid{gap:9px}.prizeTile{padding:9px 7px;min-height:92px}}
-
 </style></head>
 <body><main>
 <header class="top"><button class="brand" id="homeButton">MollyGames</button><div class="wallet"><span class="ticket gold" title="Golden tickets" aria-label="Golden tickets"><svg viewBox="0 0 24 18" fill="none" aria-hidden="true" focusable="false"><path d="M3 2.5h18v4a2.5 2.5 0 0 0 0 5v4H3v-4a2.5 2.5 0 0 0 0-5z" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M16 5v1m0 2.5v1m0 2.5v1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="m9 5.6.9 2 2.2.2-1.7 1.4.5 2.1L9 10.2l-1.9 1.1.5-2.1-1.7-1.4 2.2-.2z" fill="currentColor"/></svg><span><span class="value" id="tickets">0</span><span class="cap">/3</span></span></span><span class="ticket blue" title="Game access tickets · preview counter" aria-label="Game access tickets, preview counter"><svg viewBox="0 0 24 18" fill="none" aria-hidden="true" focusable="false"><path d="M3 2.5h18v4a2.5 2.5 0 0 0 0 5v4H3v-4a2.5 2.5 0 0 0 0-5z" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M16 5v1m0 2.5v1m0 2.5v1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="m9 5.6.9 2 2.2.2-1.7 1.4.5 2.1L9 10.2l-1.9 1.1.5-2.1-1.7-1.4 2.2-.2z" fill="currentColor"/></svg><span><span class="value" id="accessTickets">0</span><span class="cap">/100</span></span></span></div></header>
 <section id="menu">
-<div class="hero"><div class="kicker">Arcade / Season 01</div><h1>Choose your wheel.</h1><p class="sub">Classic or VIP?</p></div>
+<div class="hero arcadeHero"><h1>MOLLY <span>GAMES</span></h1></div>
 <div class="grid">
 <button class="mode" data-open="standard"><span aria-hidden="true" class="coin">◉</span><span class="kicker">01 / Classic</span><strong>Wheel of Fortune</strong><small>Open regular wheel ›</small></button>
 <button class="mode vip" data-open="vip"><span aria-hidden="true" class="coin">✦</span><span class="kicker">02 / VIP</span><strong>VIP Wheel</strong><small>Open gold wheel ›</small></button>
@@ -66,7 +70,7 @@ html{background:#16090d}body{background:radial-gradient(ellipse at 48% -12%,#721
 'use strict';
 const groups=JSON.parse(document.getElementById('molly-catalog').textContent);
 const tiers=['Common','Uncommon','Rare','Legendary','Golden Ticket'];
-const colors=['#c4bdc2','#8eb7dc','#cb9bdd','#f29a9d','#e6bf7d'];
+const colors=['#e0dbe4','#66bfff','#d9a2ff','#ff7589','#ffd268'];
 const prizeIcons=Object.freeze({
  'Stockings':'🧦','Bare feet':'🦶','Armpits':'🙋‍♀️','Butt in panties':'🍑','Pussy in panties':'🩲','Boobs':'🍒','BJ':'👄','Full nude':'🌙',
  'Tits pic':'🍒','Nude Foot job video':'🦶','Nude butt pic':'🍑','Full nude pic':'🌙','Bj video':'👄','Pussy pic':'🌸','Dildo ride video':'💎','Custom video':'🎬','Golden Ticket':'🎟️'
@@ -74,12 +78,14 @@ const prizeIcons=Object.freeze({
 function addPrizeContent(card,item){
  const icon=el('span',prizeIcons[item.prize]||'✨','icon');icon.setAttribute('aria-hidden','true');
  card.style.setProperty('--rarity',colors[item.tier]);
+ if(item.tier===4)card.dataset.rarity='gold';
  card.append(icon,el('b',item.prize),el('small',tiers[item.tier]));
  return card;
 }
 const modes={standard:['01 / Classic','Wheel of Fortune','The original MollyGames prize pool.'],vip:['02 / VIP','VIP Wheel','A separate prize pool in the gold room.']};
 const $=id=>document.getElementById(id);
-const menu=$('menu'),play=$('play'),reel=$('reel'),spin=$('spin'),prizeGrid=$('prizeGrid');
+const menu=$('menu'),play=$('play'),reel=$('reel'),spin=$('spin'),prizeGrid=$('prizeGrid'),viewport=$('viewport'),result=$('result');
+function highlightGold(on){viewport.classList.toggle('gold-win',on);result.classList.toggle('gold-win',on);}
 const storage='molly-arcade-demo-v1';
 let save={tickets:0,history:[],pending:null};
 try{const past=JSON.parse(localStorage.getItem(storage));if(past&&Array.isArray(past.history)&&Number.isInteger(past.tickets))save=past;}catch{}
@@ -107,7 +113,7 @@ function refreshMenu(){
 function goHome(){if(busy)return;refreshMenu();play.hidden=true;menu.hidden=false;}
 function open(which){
  if(busy||!Object.hasOwn(modes,which))return;
- mode=which;play.dataset.mode=mode;
+ mode=which;play.dataset.mode=mode;highlightGold(false);
  const [tag,name,sub]=modes[mode];$('modeTag').textContent=tag;$('modeName').textContent=name;$('modeSub').textContent=sub;
  prizeGrid.replaceChildren(...groups[mode].flatMap((g,tier)=>g.names.map(prize=>{
   const tile=addPrizeContent(el('li','','prizeTile'),{tier,prize});
@@ -124,6 +130,7 @@ async function playSpin(){
   if(save.pending&&save.pending.mode!==which){
    const prior=save.pending;record(prior);persist();
   }
+  highlightGold(false);
   const recordToPlay=save.pending||{id:spinId(),mode:which,...draw(which)};
   save.pending=recordToPlay;persist();paint(recordToPlay);center(4);
   for(const tile of prizeGrid.children)tile.classList.remove('found');
@@ -139,7 +146,9 @@ async function playSpin(){
   reel.children[target].classList.add('won');
   for(const tile of prizeGrid.children)if(tile.dataset.prize===recordToPlay.prize)tile.classList.add('found');
   record(recordToPlay);persist();
-  $('result').textContent=recordToPlay.prize+' · '+tiers[recordToPlay.tier];
+  const gold=recordToPlay.tier===4;
+  highlightGold(gold);
+  result.textContent=gold?'🎟️ GOLDEN TICKET':recordToPlay.prize+' · '+tiers[recordToPlay.tier];
  }catch{$('result').textContent='Could not finish. Tap to retry the saved spin.';}
  finally{busy=false;spin.disabled=false;$('back').disabled=false;$('homeButton').disabled=false;}
 }
